@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum WarehouseKind {
+  STORAGE
+  CONSUMER
+}
+
+enum Unit {
+  KG
+  ROL
+  EA
+}
+
+enum MovementType {
+  RECEIPT
+  ISSUE
+  WRITE_OFF
+  ADJUSTMENT
+  RETURN
+}
+
+enum FuelType {
+  GASOLINE
+  DIESEL
+  HYBRID
+  ELECTRIC
+  OTHER
+}
+
+model Warehouse {
+  id        String        @id @default(uuid()) @db.Uuid
+  code      String        @unique @db.VarChar(20)
+  name      String?       @db.VarChar(160)
+  kind      WarehouseKind
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  storedBatches     InventoryBatch[]    @relation("StorageWarehouse")
+  usedMaterials     WarehouseMaterial[]
+  receivedMovements StockMovement[]     @relation("ConsumerWarehouse")
+
+  @@index([kind, isActive])
+}
+
+model MaterialCategory {
+  id        String     @id @default(uuid()) @db.Uuid
+  nameRu    String     @unique @db.VarChar(100)
+  nameEn    String?    @db.VarChar(100)
+  color     String?    @db.VarChar(20)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  materials Material[]
+}
+
+model Material {
+  id            String   @id @default(uuid()) @db.Uuid
+  stockCode     String   @unique @db.VarChar(80)
+  descriptionRu String   @db.VarChar(300)
+  descriptionEn String?  @db.VarChar(300)
+  unit          Unit
+  categoryId    String?  @db.Uuid
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  category           MaterialCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  consumerWarehouses WarehouseMaterial[]
+  batches            InventoryBatch[]
+
+  @@index([categoryId])
+  @@index([descriptionRu])
+  @@index([descriptionEn])
+}
+
+model WarehouseMaterial {
+  warehouseId String   @db.Uuid
+  materialId  String   @db.Uuid
+  note        String?  @db.VarChar(500)
+  minQuantity Decimal? @db.Decimal(14, 3)
+  maxQuantity Decimal? @db.Decimal(14, 3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  material  Material  @relation(fields: [materialId], references: [id], onDelete: Cascade)
+
+  @@id([warehouseId, materialId])
+  @@index([materialId])
+}
+
+model InventoryBatch {
+  id                 String    @id @default(uuid()) @db.Uuid
+  materialId         String    @db.Uuid
+  storageWarehouseId String    @db.Uuid
+  batch              String    @db.VarChar(100)
+  location           String    @db.VarChar(120)
+  initialQuantity    Decimal   @db.Decimal(14, 3)
+  currentQuantity    Decimal   @db.Decimal(14, 3)
+  expiryDate         DateTime  @db.Date
+  receivedAt         DateTime  @default(now()) @db.Timestamptz(3)
+  archivedAt         DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  material         Material        @relation(fields: [materialId], references: [id], onDelete: Restrict)
+  storageWarehouse Warehouse       @relation("StorageWarehouse", fields: [storageWarehouseId], references: [id], onDelete: Restrict)
+  movements        StockMovement[]
+
+  @@unique([storageWarehouseId, materialId, batch])
+  @@index([expiryDate, archivedAt])
+  @@index([materialId, currentQuantity])
+}
+
+model StockMovement {
+  id                  String       @id @default(uuid()) @db.Uuid
+  batchId             String       @db.Uuid
+  type                MovementType
+  quantity            Decimal      @db.Decimal(14, 3)
+  balanceAfter        Decimal      @db.Decimal(14, 3)
+  consumerWarehouseId String?      @db.Uuid
+  note                String?      @db.VarChar(500)
+  happenedAt          DateTime     @default(now()) @db.Timestamptz(3)
+  createdAt           DateTime     @default(now()) @db.Timestamptz(3)
+
+  batch             InventoryBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  consumerWarehouse Warehouse?     @relation("ConsumerWarehouse", fields: [consumerWarehouseId], references: [id], onDelete: Restrict)
+
+  @@index([batchId, happenedAt])
+  @@index([consumerWarehouseId, happenedAt])
+  @@index([type, happenedAt])
+}
+
+model Vehicle {
+  id           String        @id @default(uuid()) @db.Uuid
+  model        String        @db.VarChar(160)
+  plateNumber  String?       @unique @db.VarChar(30)
+  vinOrChassis String?       @unique @db.VarChar(80)
+  year         Int?
+  fuelType     FuelType?
+  engine       String?       @db.VarChar(120)
+  notes        String?       @db.VarChar(500)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+  parts        VehiclePart[]
+
+  @@index([model])
+  @@index([updatedAt])
+}
+
+model VehiclePart {
+  id            String   @id @default(uuid()) @db.Uuid
+  vehicleId     String   @db.Uuid
+  stockCode     String   @db.VarChar(80)
+  descriptionRu String   @db.VarChar(300)
+  descriptionEn String?  @db.VarChar(300)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  vehicle       Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@unique([vehicleId, stockCode])
+  @@index([vehicleId, updatedAt])
+  @@index([descriptionRu])
+  @@index([descriptionEn])
+}

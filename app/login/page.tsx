@@ -1,0 +1,35 @@
+import { Boxes, ShieldCheck } from 'lucide-react'
+import { redirect } from 'next/navigation'
+import { auth } from '@/lib/auth/server'
+import { LoginForm } from './login-form'
+
+export const dynamic = 'force-dynamic'
+
+type LoginPageProps = {
+  searchParams: Promise<{ password?: string }>
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { data: session } = await auth.getSession()
+  const { password } = await searchParams
+
+  if (session?.user) {
+    redirect('/')
+  }
+
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <div className="login-brand"><Boxes /><span>Florly Warehouse</span></div>
+        <div className="login-heading">
+          <span className="login-security"><ShieldCheck /> Защищённый доступ</span>
+          <h1>Вход в кабинет</h1>
+          <p>Управление материалами, Batch и сроками годности.</p>
+        </div>
+        {password === 'updated' && <p className="login-success" role="status">Пароль сохранён. Теперь войдите в кабинет.</p>}
+        <LoginForm />
+        <p className="login-note">Доступ разрешён только владельцу системы</p>
+      </section>
+    </main>
+  )
+}
