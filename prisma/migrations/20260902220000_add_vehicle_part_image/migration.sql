@@ -1,0 +1,1 @@
+ALTER TABLE "VehiclePart" ADD COLUMN "imagePath" VARCHAR(600);

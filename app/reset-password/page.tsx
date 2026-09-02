@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Boxes, ShieldCheck } from 'lucide-react'
 import { ResetPasswordForm } from './reset-password-form'
 
-export const dynamic = 'force-dynamic'
+export const instant = false
 
 type ResetPasswordPageProps = {
   searchParams: Promise<{ token?: string; error?: string }>

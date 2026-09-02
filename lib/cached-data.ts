@@ -1,0 +1,134 @@
+import { cacheLife, cacheTag } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { serializeInventoryBatch } from "@/lib/inventory";
+import { serializeCatalogMaterial } from "@/lib/consumer-catalog";
+import { serializeVehicle } from "@/lib/vehicle";
+
+const inventoryCacheProfile = {
+  stale: 60 * 60 * 24 * 7,
+  revalidate: 60 * 60 * 24 * 7,
+  expire: 60 * 60 * 24 * 30,
+} as const;
+
+export function inventoryCacheTag(warehouseCode: string) {
+  return `inventory:${warehouseCode.toUpperCase()}`;
+}
+
+export const vehiclesCacheTag = "vehicles";
+
+export function materialDocumentsCacheTag(materialId: string) {
+  return `material-documents:${materialId}`;
+}
+
+export function consumerCatalogCacheTag(warehouseCode: string) {
+  return `consumer-catalog:${warehouseCode.toUpperCase()}`;
+}
+
+export function catalogImageCacheTag(materialId: string) {
+  return `catalog-image:${materialId}`;
+}
+
+export function vehiclePartImageCacheTag(partId: string) {
+  return `vehicle-part-image:${partId}`;
+}
+
+export async function getCachedInventory(warehouseCode: string) {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(inventoryCacheTag(warehouseCode));
+
+  const batches = await prisma.inventoryBatch.findMany({
+    where: {
+      storageWarehouse: { code: warehouseCode },
+      archivedAt: null,
+    },
+    include: { material: { include: { category: true } } },
+    orderBy: [{ expiryDate: "asc" }, { createdAt: "desc" }],
+  });
+
+  return batches.map(serializeInventoryBatch);
+}
+
+export async function getCachedVehicles() {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(vehiclesCacheTag);
+
+  const vehicles = await prisma.vehicle.findMany({
+    include: { parts: { orderBy: { createdAt: "desc" } } },
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return vehicles.map(serializeVehicle);
+}
+
+export async function getCachedBatchDocuments(batchId: string) {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+
+  const batch = await prisma.inventoryBatch.findUnique({
+    where: { id: batchId },
+    select: { materialId: true },
+  });
+  if (!batch) return null;
+
+  cacheTag(materialDocumentsCacheTag(batch.materialId));
+  const documents = await prisma.materialDocument.findMany({
+    where: {
+      materialId: batch.materialId,
+      OR: [{ batchId: null }, { batchId }],
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return documents.map((document) => ({
+    id: document.id,
+    type: document.type,
+    title: document.title,
+    originalName: document.originalName,
+    sizeBytes: document.sizeBytes,
+    scope: document.batchId ? ("BATCH" as const) : ("MATERIAL" as const),
+    createdAt: document.createdAt.toISOString(),
+  }));
+}
+
+export async function getCachedConsumerCatalog(warehouseCode: string) {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(consumerCatalogCacheTag(warehouseCode));
+  const items = await prisma.warehouseMaterial.findMany({
+    where: {
+      warehouse: { code: warehouseCode, kind: "CONSUMER", isActive: true },
+      material: { isActive: true },
+    },
+    include: { material: { include: { category: true } } },
+    orderBy: { updatedAt: "desc" },
+  });
+  return items.map(serializeCatalogMaterial);
+}
+
+export async function getCachedCatalogImagePath(materialId: string) {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(catalogImageCacheTag(materialId));
+  return prisma.material.findUnique({
+    where: { id: materialId },
+    select: { imagePath: true },
+  });
+}
+
+export async function getCachedVehiclePartImagePath(partId: string) {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(vehiclePartImageCacheTag(partId));
+  return prisma.vehiclePart.findUnique({
+    where: { id: partId },
+    select: { imagePath: true },
+  });
+}

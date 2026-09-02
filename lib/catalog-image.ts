@@ -1,0 +1,42 @@
+import "server-only";
+import { del, put } from "@vercel/blob";
+
+const maxImageBytes = 5 * 1024 * 1024;
+
+export async function validateCatalogImage(file: File | null) {
+  if (!file || file.size === 0) return { ok: true as const, file: null };
+  if (file.size > maxImageBytes)
+    return { ok: false as const, error: "Фото не должно превышать 5 MB" };
+  if (
+    !file.name.toLowerCase().endsWith(".webp") ||
+    file.type !== "image/webp"
+  ) {
+    return { ok: false as const, error: "Для фото используйте WebP" };
+  }
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const riff = new TextDecoder().decode(bytes.slice(0, 4));
+  const webp = new TextDecoder().decode(bytes.slice(8, 12));
+  if (riff !== "RIFF" || webp !== "WEBP")
+    return { ok: false as const, error: "Файл не является корректным WebP" };
+  if (!process.env.VERCEL_OIDC_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN) {
+    return {
+      ok: false as const,
+      error:
+        "На localhost нет доступа к Private Blob. Загрузите фото на задеплоенном сайте или добавьте локальный Blob-токен.",
+    };
+  }
+  return { ok: true as const, file };
+}
+
+export async function uploadCatalogImage(file: File, stockCode: string) {
+  return put(`catalog/${stockCode}/${crypto.randomUUID()}.webp`, file, {
+    access: "private",
+    contentType: "image/webp",
+    addRandomSuffix: false,
+    cacheControlMaxAge: 60 * 60 * 24 * 30,
+  });
+}
+
+export async function removeCatalogImage(path: string | null | undefined) {
+  if (path) await del(path).catch(() => undefined);
+}

@@ -1,15 +1,17 @@
 import { Boxes, ShieldCheck } from 'lucide-react'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { auth } from '@/lib/auth/server'
 import { LoginForm } from './login-form'
 
-export const dynamic = 'force-dynamic'
+export const instant = false
 
 type LoginPageProps = {
   searchParams: Promise<{ password?: string }>
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
+  await connection()
   const { data: session } = await auth.getSession()
   const { password } = await searchParams
 
