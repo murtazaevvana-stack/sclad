@@ -234,3 +234,21 @@ model CostCenter {
   @@index([objectName])
   @@index([updatedAt])
 }
+
+model Contact {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @db.VarChar(160)
+  email       String   @db.VarChar(254)
+  phone1Label String?  @db.VarChar(60)
+  phone1      String?  @db.VarChar(40)
+  phone2Label String?  @db.VarChar(60)
+  phone2      String?  @db.VarChar(40)
+  phone3Label String?  @db.VarChar(60)
+  phone3      String?  @db.VarChar(40)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([name])
+  @@index([email])
+  @@index([updatedAt])
+}

@@ -16,6 +16,7 @@ export function inventoryCacheTag(warehouseCode: string) {
 
 export const vehiclesCacheTag = "vehicles";
 export const costCentersCacheTag = "cost-centers";
+export const contactsCacheTag = "contacts";
 
 export function materialDocumentsCacheTag(materialId: string) {
   return `material-documents:${materialId}`;
@@ -76,6 +77,20 @@ export async function getCachedCostCenters() {
   return centers.map((center) => ({
     ...center,
     updatedAt: center.updatedAt.toISOString(),
+  }));
+}
+
+export async function getCachedContacts() {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(contactsCacheTag);
+  const contacts = await prisma.contact.findMany({
+    orderBy: [{ name: "asc" }, { email: "asc" }],
+  });
+  return contacts.map((contact) => ({
+    ...contact,
+    updatedAt: contact.updatedAt.toISOString(),
   }));
 }
 
