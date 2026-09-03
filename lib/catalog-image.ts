@@ -36,15 +36,6 @@ export async function validateCatalogImage(file: File | null) {
   const webp = new TextDecoder().decode(bytes.slice(8, 12));
   if (riff !== "RIFF" || webp !== "WEBP")
     return { ok: false as const, error: "Файл не является корректным WebP" };
-  if (!process.env.VERCEL_OIDC_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN) {
-    const isVercel = Boolean(process.env.VERCEL);
-    return {
-      ok: false as const,
-      error: isVercel
-        ? "Private Blob не получил ключ доступа. В Vercel включите OIDC для проекта и сделайте новый Production Deployment."
-        : "На localhost нет доступа к Private Blob. Выполните `vercel link`, затем `vercel env pull .env.local` и перезапустите dev-сервер.",
-    };
-  }
   return { ok: true as const, file };
 }
 
