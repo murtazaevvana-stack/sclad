@@ -20,6 +20,7 @@ import {
 type FuelType = "GASOLINE" | "DIESEL" | "HYBRID" | "ELECTRIC" | "OTHER";
 type PartCategory =
   | "ELECTRICAL"
+  | "FILTERS"
   | "LIGHTS"
   | "BATTERIES"
   | "ALTERNATORS"
@@ -68,6 +69,7 @@ const fuelLabels: Record<FuelType, string> = {
 
 const partCategoryOptions: { value: PartCategory; label: string }[] = [
   { value: "ELECTRICAL", label: "Электрика" },
+  { value: "FILTERS", label: "Фильтры" },
   { value: "LIGHTS", label: "Лампы" },
   { value: "BATTERIES", label: "Аккумуляторы" },
   { value: "ALTERNATORS", label: "Генераторы" },
@@ -725,10 +727,7 @@ export function TransportCatalog() {
       )}
 
       {vehicleFormMode && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setVehicleFormMode(null)}
-        >
+        <div className="modal-backdrop">
           <form
             className="modal material-form vehicle-form"
             onSubmit={saveVehicle}
@@ -881,14 +880,7 @@ export function TransportCatalog() {
       )}
 
       {partFormOpen && selected && (
-        <div
-          className="modal-backdrop"
-          onClick={() => {
-            setPartFormOpen(false);
-            setEditingPartId(null);
-            setPartTemplateId("");
-          }}
-        >
+        <div className="modal-backdrop">
           <form
             key={`${editingPart?.id ?? "new"}-${partTemplateId}`}
             className="modal material-form part-form"

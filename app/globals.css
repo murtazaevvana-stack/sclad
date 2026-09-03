@@ -875,9 +875,46 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 .dark .cost-center-table td { border-color: var(--border); }
 .dark .cost-center-table tbody tr:hover { background: #142137; }
 
+/* Expiry notifications */
+.header-actions { position: relative; }
+.notification { position: relative; }
+.notification-count { position: absolute; top: -5px; right: -5px; display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border: 2px solid #fff; border-radius: 9px; background: #df5260; color: #fff; font-size: 8px; font-weight: 850; }
+.notification-popover { position: absolute; z-index: 60; top: calc(100% + 13px); right: 45px; width: min(430px, calc(100vw - 28px)); overflow: hidden; border: 1px solid #dce4ee; border-radius: 14px; background: #fff; color: #1b2b42; box-shadow: 0 22px 60px #14243c2e; }
+.notification-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 16px 12px; border-bottom: 1px solid #e9edf3; }
+.notification-head > div { display: flex; flex-direction: column; gap: 5px; }
+.notification-head b { font-size: 15px; }
+.notification-head .icon-btn { width: 32px; height: 32px; }
+.notification-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 11px 13px; background: #f8fafc; }
+.notification-summary span { padding: 9px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #65758b; font-size: 9px; }
+.notification-summary b { margin-right: 4px; color: #c17c13; font-size: 14px; }
+.notification-summary span.urgent b { color: #ce4654; }
+.notification-list { max-height: min(470px, 65vh); overflow-y: auto; scrollbar-width: thin; }
+.notification-list > button { display: grid; width: 100%; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 13px 15px; border: 0; border-bottom: 1px solid #edf1f5; background: #fff; color: inherit; text-align: left; }
+.notification-list > button:hover { background: #f7faff; }
+.notification-list > button:last-child { border-bottom: 0; }
+.notification-marker { width: 7px; height: 7px; border-radius: 50%; background: #e4a21e; box-shadow: 0 0 0 4px #fff4d9; }
+.notification-marker.urgent { background: #dc4f5c; box-shadow: 0 0 0 4px #ffeaec; }
+.notification-list button > span:nth-child(2) { min-width: 0; }
+.notification-list button b, .notification-list button small { display: block; overflow-wrap: anywhere; white-space: normal; }
+.notification-list button b { color: #1c2d44; font-size: 11px; line-height: 1.4; }
+.notification-list button small { margin-top: 4px; color: #75849a; font-size: 8px; line-height: 1.4; }
+.notification-list button strong { max-width: 95px; color: #c64b57; font-size: 9px; line-height: 1.35; text-align: right; }
+.notification-empty { display: flex; min-height: 150px; align-items: center; justify-content: center; flex-direction: column; gap: 6px; color: #2b9569; }
+.notification-empty svg { width: 24px; }
+.notification-empty b { font-size: 12px; }
+.notification-empty small { color: #7c8a9d; font-size: 9px; }
+.dark .notification-count { border-color: var(--card); }
+.dark .notification-popover, .dark .notification-list > button { border-color: var(--border); background: var(--card); color: var(--foreground); }
+.dark .notification-head, .dark .notification-list > button { border-color: var(--border); }
+.dark .notification-summary { background: #101925; }
+.dark .notification-summary span { border-color: var(--border); background: var(--card); }
+.dark .notification-list > button:hover { background: #142137; }
+.dark .notification-list button b { color: var(--foreground); }
+
 @media (max-width: 700px) {
   .part-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .consumer-table { min-width: 760px; }
+  .notification-popover { position: fixed; top: 72px; right: 14px; }
 }
 
 /* Private vehicle-part photos */

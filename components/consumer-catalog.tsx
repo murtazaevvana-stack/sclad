@@ -539,7 +539,7 @@ export function ConsumerCatalog({
       )}
 
       {formMode && (
-        <div className="modal-backdrop" onClick={() => setFormMode(null)}>
+        <div className="modal-backdrop">
           <form
             className="modal material-form consumer-form"
             onSubmit={saveMaterial}

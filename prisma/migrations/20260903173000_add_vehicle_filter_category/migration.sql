@@ -1,0 +1,1 @@
+ALTER TYPE "VehiclePartCategory" ADD VALUE IF NOT EXISTS 'FILTERS';

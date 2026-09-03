@@ -5,6 +5,7 @@ import {
   Atom,
   Bell,
   Building2,
+  Check,
   BookOpen,
   ChevronDown,
   Clock3,
@@ -114,6 +115,7 @@ export default function Home() {
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [materialImagePreview, setMaterialImagePreview] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const loadedWarehouses = useRef(new Set<StorageSection>());
   const warehouseRequests = useRef(
     new Map<StorageSection, Promise<Material[]>>(),
@@ -180,6 +182,33 @@ export default function Home() {
     };
   }, [section]);
 
+  useEffect(() => {
+    for (const warehouseCode of ["K301", "K411"] as const) {
+      if (
+        loadedWarehouses.current.has(warehouseCode) ||
+        warehouseRequests.current.has(warehouseCode)
+      )
+        continue;
+      const request = fetch(`/api/inventory?warehouse=${warehouseCode}`)
+        .then(async (response) => {
+          if (!response.ok) throw new Error(await readError(response));
+          return response.json() as Promise<Material[]>;
+        })
+        .then((data) => {
+          setInventory((current) => ({ ...current, [warehouseCode]: data }));
+          loadedWarehouses.current.add(warehouseCode);
+          warehouseRequests.current.delete(warehouseCode);
+          return data;
+        })
+        .catch((reason: unknown) => {
+          warehouseRequests.current.delete(warehouseCode);
+          throw reason;
+        });
+      warehouseRequests.current.set(warehouseCode, request);
+      request.catch(() => undefined);
+    }
+  }, []);
+
   const rows = useMemo(() => {
     if (!isStorage)
       return transport.filter((item) =>
@@ -219,6 +248,21 @@ export default function Home() {
           : "Материалы и химия";
   const attentionCount = inventory[inventorySection].filter(
     (item) => daysLeft(item.expiry) <= 60,
+  ).length;
+  const expiryNotifications = useMemo(
+    () =>
+      (["K301", "K411"] as const)
+        .flatMap((warehouse) =>
+          inventory[warehouse].map((material) => ({ warehouse, material })),
+        )
+        .filter(({ material }) => daysLeft(material.expiry) <= 60)
+        .sort(
+          (a, b) => daysLeft(a.material.expiry) - daysLeft(b.material.expiry),
+        ),
+    [inventory],
+  );
+  const urgentNotifications = expiryNotifications.filter(
+    ({ material }) => daysLeft(material.expiry) <= 2,
   ).length;
 
   async function addMaterial(formData: FormData) {
@@ -419,10 +463,85 @@ export default function Home() {
               <button
                 className="icon-btn notification"
                 aria-label="Уведомления"
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((current) => !current)}
               >
                 <Bell />
-                <i />
+                {expiryNotifications.length > 0 && (
+                  <span className="notification-count">
+                    {expiryNotifications.length > 99
+                      ? "99+"
+                      : expiryNotifications.length}
+                  </span>
+                )}
               </button>
+              {notificationsOpen && (
+                <div className="notification-popover">
+                  <div className="notification-head">
+                    <div>
+                      <span className="eyebrow">КОНТРОЛЬ СРОКОВ</span>
+                      <b>Уведомления</b>
+                    </div>
+                    <button
+                      className="icon-btn"
+                      onClick={() => setNotificationsOpen(false)}
+                      aria-label="Закрыть уведомления"
+                    >
+                      <X />
+                    </button>
+                  </div>
+                  <div className="notification-summary">
+                    <span>
+                      <b>{expiryNotifications.length}</b> до 60 дней
+                    </span>
+                    <span className={urgentNotifications ? "urgent" : ""}>
+                      <b>{urgentNotifications}</b> до 2 дней
+                    </span>
+                  </div>
+                  <div className="notification-list">
+                    {expiryNotifications.length ? (
+                      expiryNotifications.map(({ warehouse, material }) => {
+                        const days = daysLeft(material.expiry);
+                        return (
+                          <button
+                            key={`${warehouse}-${material.id}`}
+                            onClick={() => {
+                              setSection(warehouse);
+                              setSelected(material);
+                              setNotificationsOpen(false);
+                              setMobile(false);
+                            }}
+                          >
+                            <span
+                              className={`notification-marker ${days <= 2 ? "urgent" : ""}`}
+                            />
+                            <span>
+                              <b>{material.name}</b>
+                              <small>
+                                {warehouse} · {material.code} · Batch{" "}
+                                {material.batch}
+                              </small>
+                            </span>
+                            <strong>
+                              {days < 0
+                                ? `${Math.abs(days)} дн. просрочено`
+                                : days === 0
+                                  ? "Сегодня"
+                                  : `${days} дн.`}
+                            </strong>
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <div className="notification-empty">
+                        <Check />
+                        <b>Всё под контролем</b>
+                        <small>Нет партий со сроком менее 60 дней</small>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
               <form action={logoutAction}>
                 <button
                   className="icon-btn logout-button"
@@ -1074,7 +1193,7 @@ export default function Home() {
             </div>
           )}
         {add && isStorage && (
-          <div className="modal-backdrop" onClick={() => setAdd(false)}>
+          <div className="modal-backdrop">
             <form
               className="modal material-form"
               onSubmit={(e) => {

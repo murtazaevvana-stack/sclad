@@ -37,6 +37,7 @@ enum FuelType {
 
 enum VehiclePartCategory {
   ELECTRICAL
+  FILTERS
   LIGHTS
   BATTERIES
   ALTERNATORS

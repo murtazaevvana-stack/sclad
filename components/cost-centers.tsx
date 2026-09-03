@@ -271,7 +271,7 @@ export function CostCenters() {
       )}
 
       {formMode && (
-        <div className="modal-backdrop" onClick={() => setFormMode(null)}>
+        <div className="modal-backdrop">
           <form
             className="modal material-form cost-center-form"
             onSubmit={saveCenter}
