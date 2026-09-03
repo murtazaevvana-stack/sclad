@@ -3,6 +3,24 @@ import { del, put } from "@vercel/blob";
 
 const maxImageBytes = 5 * 1024 * 1024;
 
+export function getBlobUploadError(error: unknown) {
+  const details = error as { name?: string; message?: string };
+  const message = details.message ?? "";
+  if (
+    details.name === "BlobOidcEnvironmentNotAllowedError" ||
+    message.includes('not for the "development" environment')
+  ) {
+    return "Для локальной загрузки фото включите Development в настройках подключения Private Blob на Vercel, затем перезапустите сайт.";
+  }
+  if (
+    message.includes("No blob credentials found") ||
+    message.includes("No read-write token found")
+  ) {
+    return "Private Blob не получил ключ доступа. Проверьте подключение Blob к окружению сайта и сделайте новый Deployment.";
+  }
+  return null;
+}
+
 export async function validateCatalogImage(file: File | null) {
   if (!file || file.size === 0) return { ok: true as const, file: null };
   if (file.size > maxImageBytes)
@@ -19,10 +37,12 @@ export async function validateCatalogImage(file: File | null) {
   if (riff !== "RIFF" || webp !== "WEBP")
     return { ok: false as const, error: "Файл не является корректным WebP" };
   if (!process.env.VERCEL_OIDC_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN) {
+    const isVercel = Boolean(process.env.VERCEL);
     return {
       ok: false as const,
-      error:
-        "На localhost нет доступа к Private Blob. Загрузите фото на задеплоенном сайте или добавьте локальный Blob-токен.",
+      error: isVercel
+        ? "Private Blob не получил ключ доступа. В Vercel включите OIDC для проекта и сделайте новый Production Deployment."
+        : "На localhost нет доступа к Private Blob. Выполните `vercel link`, затем `vercel env pull .env.local` и перезапустите dev-сервер.",
     };
   }
   return { ok: true as const, file };

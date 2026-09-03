@@ -21,13 +21,19 @@ type CatalogMaterial = {
   descriptionRu: string;
   descriptionEn: string | null;
   category: string;
-  unit: "KG" | "ROL" | "EA";
+  unit: "KG" | "ROL" | "EA" | "M";
   hasImage: boolean;
   minQuantity: number | null;
   maxQuantity: number | null;
   note: string | null;
   updatedAt: string;
 };
+
+const catalogMemoryCache = new Map<ConsumerWarehouseCode, CatalogMaterial[]>();
+const catalogRequests = new Map<
+  ConsumerWarehouseCode,
+  Promise<CatalogMaterial[]>
+>();
 
 async function readError(response: Response) {
   const payload = (await response.json().catch(() => null)) as {
@@ -73,15 +79,37 @@ export function ConsumerCatalog({
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    const cached = catalogMemoryCache.get(warehouseCode);
+    if (cached) {
+      setMaterials(cached);
+      setLoading(false);
+      setError(null);
+      setSelectedId(null);
+      return;
+    }
     let active = true;
     setLoading(true);
     setError(null);
     setSelectedId(null);
-    fetch(`/api/consumer-materials?warehouse=${warehouseCode}`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await readError(response));
-        return response.json() as Promise<CatalogMaterial[]>;
-      })
+    let request = catalogRequests.get(warehouseCode);
+    if (!request) {
+      request = fetch(`/api/consumer-materials?warehouse=${warehouseCode}`)
+        .then(async (response) => {
+          if (!response.ok) throw new Error(await readError(response));
+          return response.json() as Promise<CatalogMaterial[]>;
+        })
+        .then((data) => {
+          catalogMemoryCache.set(warehouseCode, data);
+          catalogRequests.delete(warehouseCode);
+          return data;
+        })
+        .catch((reason: unknown) => {
+          catalogRequests.delete(warehouseCode);
+          throw reason;
+        });
+      catalogRequests.set(warehouseCode, request);
+    }
+    request
       .then((data) => {
         if (active) setMaterials(data);
       })
@@ -135,11 +163,16 @@ export function ConsumerCatalog({
       return;
     }
     const saved = (await response.json()) as CatalogMaterial;
-    setMaterials((current) =>
-      editing
+    setMaterials((current) => {
+      const next = editing
         ? current.map((item) => (item.id === saved.id ? saved : item))
-        : [saved, ...current],
-    );
+        : [saved, ...current];
+      catalogMemoryCache.set(warehouseCode, next);
+      return next;
+    });
+    for (const code of ["K315", "K316", "SELLENO"] as const) {
+      if (code !== warehouseCode) catalogMemoryCache.delete(code);
+    }
     setSelectedId(saved.id);
     setFormMode(null);
     setSaving(false);
@@ -161,9 +194,11 @@ export function ConsumerCatalog({
       setError(await readError(response));
       return;
     }
-    setMaterials((current) =>
-      current.filter((item) => item.id !== selected.id),
-    );
+    setMaterials((current) => {
+      const next = current.filter((item) => item.id !== selected.id);
+      catalogMemoryCache.set(warehouseCode, next);
+      return next;
+    });
     setSelectedId(null);
   }
 
@@ -447,6 +482,7 @@ export function ConsumerCatalog({
                   <option value="EA">EA</option>
                   <option value="KG">KG</option>
                   <option value="ROL">ROL</option>
+                  <option value="M">M</option>
                 </select>
               </label>
               <label>

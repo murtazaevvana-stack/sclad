@@ -16,6 +16,7 @@ enum Unit {
   KG
   ROL
   EA
+  M
 }
 
 enum MovementType {

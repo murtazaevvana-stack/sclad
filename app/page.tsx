@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Atom,
   Bell,
@@ -39,7 +39,7 @@ type Material = {
   category: string;
   location: string;
   qty: number;
-  unit: "KG" | "ROL" | "EA";
+  unit: "KG" | "ROL" | "EA" | "M";
   expiry: string;
   batch: string;
   hasImage: boolean;
@@ -112,6 +112,11 @@ export default function Home() {
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [materialImagePreview, setMaterialImagePreview] = useState(false);
+  const loadedWarehouses = useRef(new Set<StorageSection>());
+  const warehouseRequests = useRef(
+    new Map<StorageSection, Promise<Material[]>>(),
+  );
+  const [sortOrder, setSortOrder] = useState("EXPIRY_ASC");
   const isTransport = section === "K506";
   const isConsumerCatalog =
     section === "K315" || section === "K316" || section === "SELLENO";
@@ -122,18 +127,35 @@ export default function Home() {
   useEffect(() => {
     if (section !== "K301" && section !== "K411") return;
     const warehouseCode = section;
+    if (loadedWarehouses.current.has(warehouseCode)) {
+      setInventoryLoading(false);
+      setInventoryError(null);
+      return;
+    }
     let active = true;
     setInventoryLoading(true);
     setInventoryError(null);
-    fetch(`/api/inventory?warehouse=${warehouseCode}`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await readError(response));
-        return response.json() as Promise<Material[]>;
-      })
-      .then((data) => {
-        if (active)
+    let request = warehouseRequests.current.get(warehouseCode);
+    if (!request) {
+      request = fetch(`/api/inventory?warehouse=${warehouseCode}`)
+        .then(async (response) => {
+          if (!response.ok) throw new Error(await readError(response));
+          return response.json() as Promise<Material[]>;
+        })
+        .then((data) => {
           setInventory((current) => ({ ...current, [warehouseCode]: data }));
-      })
+          loadedWarehouses.current.add(warehouseCode);
+          warehouseRequests.current.delete(warehouseCode);
+          return data;
+        })
+        .catch((reason: unknown) => {
+          warehouseRequests.current.delete(warehouseCode);
+          throw reason;
+        });
+      warehouseRequests.current.set(warehouseCode, request);
+    }
+    request
+      .then(() => undefined)
       .catch((reason: unknown) => {
         if (active)
           setInventoryError(
@@ -150,29 +172,34 @@ export default function Home() {
     };
   }, [section]);
 
-  const rows = useMemo(
-    () =>
-      !isStorage
-        ? transport.filter((x) =>
-            `${x.vehicle} ${x.plate} ${x.stockCode} ${x.material}`
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-          )
-        : inventory[inventorySection]
-            .filter((x) =>
-              `${x.code} ${x.name} ${x.location} ${x.batch}`
-                .toLowerCase()
-                .includes(query.toLowerCase()),
-            )
-            .filter(
-              (x) =>
-                filter === "Все статусы" ||
-                (filter === "Требует внимания"
-                  ? daysLeft(x.expiry) <= 60
-                  : status(daysLeft(x.expiry))[0] === filter),
-            ),
-    [query, filter, isStorage, inventory, inventorySection],
-  );
+  const rows = useMemo(() => {
+    if (!isStorage)
+      return transport.filter((item) =>
+        `${item.vehicle} ${item.plate} ${item.stockCode} ${item.material}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      );
+    const result = inventory[inventorySection]
+      .filter((item) =>
+        `${item.code} ${item.name} ${item.location} ${item.batch}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      )
+      .filter(
+        (item) =>
+          filter === "Все статусы" ||
+          (filter === "Требует внимания"
+            ? daysLeft(item.expiry) <= 60
+            : status(daysLeft(item.expiry))[0] === filter),
+      );
+    return [...result].sort((a, b) => {
+      if (sortOrder === "EXPIRY_DESC") return b.expiry.localeCompare(a.expiry);
+      if (sortOrder === "NAME_ASC") return a.name.localeCompare(b.name, "ru");
+      if (sortOrder === "CODE_ASC")
+        return a.code.localeCompare(b.code, "en", { numeric: true });
+      return a.expiry.localeCompare(b.expiry);
+    });
+  }, [query, filter, isStorage, inventory, inventorySection, sortOrder]);
   const heading = isTransport
     ? "Транспорт"
     : isConsumerCatalog
@@ -205,6 +232,9 @@ export default function Home() {
       ...current,
       [warehouseCode]: [material, ...current[warehouseCode]],
     }));
+    for (const code of ["K301", "K411"] as const) {
+      if (code !== warehouseCode) loadedWarehouses.current.delete(code);
+    }
     setAdd(false);
     setSaving(false);
   }
@@ -229,6 +259,9 @@ export default function Home() {
         (item) => item.id !== material.id,
       ),
     }));
+    for (const code of ["K301", "K411"] as const) {
+      if (code !== warehouseCode) loadedWarehouses.current.delete(code);
+    }
     setSelected(null);
   }
 
@@ -256,6 +289,9 @@ export default function Home() {
         item.id === previous.id ? updated : item,
       ),
     }));
+    for (const code of ["K301", "K411"] as const) {
+      if (code !== warehouseCode) loadedWarehouses.current.delete(code);
+    }
     setSelected(updated);
     setEditing(false);
     setSaving(false);
@@ -409,7 +445,7 @@ export default function Home() {
                   <span className="add-button-icon">
                     <Plus />
                   </span>
-                  Добавить товар
+                  Добавить материал
                 </button>
               </div>
               {inventoryError && (
@@ -431,17 +467,31 @@ export default function Home() {
                   />
                 </label>
                 {!isTransport && (
-                  <select
-                    value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
-                  >
-                    <option>Все статусы</option>
-                    <option>Требует внимания</option>
-                    <option>Срок в норме</option>
-                    <option>До 60 дней</option>
-                    <option>До 30 дней</option>
-                    <option>Просрочено</option>
-                  </select>
+                  <>
+                    <select
+                      value={filter}
+                      onChange={(e) => setFilter(e.target.value)}
+                      aria-label="Фильтр по статусу"
+                    >
+                      <option>Все статусы</option>
+                      <option>Требует внимания</option>
+                      <option>Срок в норме</option>
+                      <option>До 60 дней</option>
+                      <option>До 30 дней</option>
+                      <option>Просрочено</option>
+                    </select>
+                    <select
+                      className="sort-select"
+                      value={sortOrder}
+                      onChange={(e) => setSortOrder(e.target.value)}
+                      aria-label="Сортировка материалов"
+                    >
+                      <option value="EXPIRY_ASC">Сначала ближайший срок</option>
+                      <option value="EXPIRY_DESC">Сначала дальний срок</option>
+                      <option value="NAME_ASC">По названию А–Я</option>
+                      <option value="CODE_ASC">По Stock Code</option>
+                    </select>
+                  </>
                 )}
               </div>
               {!isTransport && (
@@ -547,7 +597,9 @@ export default function Home() {
                           ? "Транспорт и запчасти"
                           : "Партии материалов"}
                       </b>
-                      <small>Одна строка — одна отдельная поставка (Batch)</small>
+                      <small>
+                        Одна строка — одна отдельная поставка (Batch)
+                      </small>
                     </div>
                   </div>
                   <span className="panel-live">
@@ -589,7 +641,7 @@ export default function Home() {
                               key={i}
                               onClick={() => setSelected(row as Transport)}
                             >
-                              <td>
+                              <td className="material-description-cell">
                                 <b>{(row as Transport).vehicle}</b>
                                 <small>
                                   {(row as Transport).plate} ·{" "}
@@ -611,25 +663,32 @@ export default function Home() {
                               key={(row as Material).id}
                               onClick={() => setSelected(row as Material)}
                             >
-                              <td>
+                              <td className="material-description-cell">
                                 <span className="inventory-material-cell">
                                   <InventoryMaterialImage
                                     material={row as Material}
                                   />
                                   <span>
                                     <b>{(row as Material).name}</b>
-                                    <small>
+                                    <small className="material-category">
                                       {(row as Material).category}
-                                      {(row as Material).descriptionEn
-                                        ? ` · ${(row as Material).descriptionEn}`
-                                        : ""}
                                     </small>
+                                    {(row as Material).descriptionEn && (
+                                      <small className="material-description-en">
+                                        {(row as Material).descriptionEn}
+                                      </small>
+                                    )}
                                   </span>
                                 </span>
                               </td>
-                              <td>
-                                <code>{(row as Material).code}</code>
-                                <small>Batch {(row as Material).batch}</small>
+                              <td className="stock-batch-cell">
+                                <span className="table-stock-code">
+                                  {(row as Material).code}
+                                </span>
+                                <small>
+                                  <span>Batch</span>
+                                  {(row as Material).batch}
+                                </small>
                               </td>
                               <td>{(row as Material).location}</td>
                               <td>
@@ -731,14 +790,14 @@ export default function Home() {
                     updateMaterial(new FormData(e.currentTarget));
                   }}
                 >
-                  <span className="eyebrow">РЕДАКТИРОВАНИЕ BATCH</span>
-                  <h2>Основные данные</h2>
+                  <span className="eyebrow">РЕДАКТИРОВАНИЕ ПОСТАВКИ</span>
+                  <h2>Материал и партия</h2>
                   <label>
-                    Описание материала · RU
+                    Название на русском
                     <input name="name" required defaultValue={selected.name} />
                   </label>
                   <label>
-                    Description · EN
+                    Название на английском
                     <input
                       name="descriptionEn"
                       defaultValue={selected.descriptionEn ?? ""}
@@ -767,7 +826,7 @@ export default function Home() {
                       />
                     </label>
                     <label>
-                      Batch
+                      Номер партии · Batch
                       <input
                         name="batch"
                         required
@@ -777,7 +836,7 @@ export default function Home() {
                   </div>
                   <div className="form-row">
                     <label>
-                      Количество
+                      Текущее количество
                       <input
                         name="qty"
                         required
@@ -793,11 +852,12 @@ export default function Home() {
                         <option>KG</option>
                         <option>ROL</option>
                         <option>EA</option>
+                        <option>M</option>
                       </select>
                     </label>
                   </div>
                   <label>
-                    Место хранения
+                    Где лежит
                     <input
                       name="location"
                       required
@@ -1001,10 +1061,10 @@ export default function Home() {
               <div className="modal-head">
                 <div>
                   <span className="eyebrow">НОВАЯ ПОСТАВКА · {section}</span>
-                  <h2>Добавить Batch</h2>
+                  <h2>Добавить материал на склад</h2>
                   <p>
-                    Одинаковый Stock Code можно добавить повторно с другим Batch
-                    и сроком.
+                    Материал — это Stock Code. Batch — отдельная поставка со
+                    своим количеством и сроком.
                   </p>
                 </div>
                 <button
@@ -1015,20 +1075,29 @@ export default function Home() {
                   <X />
                 </button>
               </div>
+              <div className="form-section-label">
+                <b>1. МАТЕРИАЛ</b>
+                <span>Что именно хранится на складе</span>
+              </div>
+              <div className="form-row">
+                <label>
+                  Stock Code
+                  <input name="code" required placeholder="CHE1060" />
+                  <small>Постоянный код материала из SAP</small>
+                </label>
+                <label>
+                  Категория
+                  <input name="category" required placeholder="Химия" />
+                  <small>Например: химия, запчасти, расходники</small>
+                </label>
+              </div>
               <label>
-                Описание материала · RU
-                <input
-                  name="name"
-                  required
-                  placeholder="Например, Ferodor 22"
-                />
+                Название на русском
+                <input name="name" required placeholder="Например, альгицид" />
               </label>
               <label>
-                Description · EN
-                <input
-                  name="descriptionEn"
-                  placeholder="Например, Industrial brake lining"
-                />
+                Название на английском
+                <input name="descriptionEn" placeholder="Например, Algicide" />
               </label>
               <label className="inventory-image-upload">
                 <span>
@@ -1037,59 +1106,53 @@ export default function Home() {
                 </span>
                 <input name="image" type="file" accept="image/webp,.webp" />
                 <small>
-                  Необязательно. Фото будет общим для всех Batch этого Stock
-                  Code.
+                  Необязательно. Одно фото используется для всех партий этого
+                  Stock Code.
                 </small>
               </label>
+
+              <div className="form-section-label second">
+                <b>2. ПОСТАВКА · BATCH</b>
+                <span>Данные именно этой партии товара</span>
+              </div>
               <div className="form-row">
                 <label>
-                  Stock Code
-                  <input name="code" required placeholder="CHEM-0001" />
+                  Номер партии · Batch
+                  <input name="batch" required placeholder="BATCH-2026-01" />
+                  <small>У следующей поставки будет другой Batch</small>
                 </label>
                 <label>
-                  Batch
-                  <input name="batch" required placeholder="BATCH-2026-01" />
+                  Годен до
+                  <input name="expiry" required type="date" />
+                  <small>Срок конкретной партии</small>
                 </label>
               </div>
-              <div className="form-row three">
+              <div className="form-row">
                 <label>
-                  Количество
+                  Количество в этой партии
                   <input
                     name="qty"
                     required
-                    min="0.01"
-                    step="0.01"
+                    min="0.001"
+                    step="0.001"
                     placeholder="0"
                     type="number"
                   />
                 </label>
                 <label>
-                  Единица
+                  Единица измерения
                   <select name="unit" defaultValue="KG">
-                    <option>KG</option>
-                    <option>ROL</option>
-                    <option>EA</option>
+                    <option value="KG">KG · килограмм</option>
+                    <option value="ROL">ROL · рулон</option>
+                    <option value="EA">EA · штука</option>
+                    <option value="M">M · метр</option>
                   </select>
                 </label>
-                <label>
-                  Срок годности
-                  <input name="expiry" required type="date" />
-                </label>
               </div>
-              <div className="form-row">
-                <label>
-                  Категория
-                  <input name="category" required placeholder="Химия" />
-                </label>
-                <label>
-                  Место хранения
-                  <input
-                    name="location"
-                    required
-                    placeholder="C-04 / Шкаф 02"
-                  />
-                </label>
-              </div>
+              <label>
+                Где лежит
+                <input name="location" required placeholder="C-04 / Шкаф 02" />
+              </label>
               {inventoryError && (
                 <p className="catalog-error" role="alert">
                   {inventoryError}
@@ -1104,7 +1167,7 @@ export default function Home() {
                   Отмена
                 </button>
                 <button type="submit" className="primary" disabled={saving}>
-                  {saving ? "Сохраняем…" : "Добавить Batch"}
+                  {saving ? "Сохраняем…" : "Добавить материал"}
                 </button>
               </div>
             </form>

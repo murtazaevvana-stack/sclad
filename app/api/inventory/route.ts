@@ -15,6 +15,7 @@ import {
 } from "@/lib/inventory";
 import { consumerWarehouseCodes } from "@/lib/consumer-catalog";
 import {
+  getBlobUploadError,
   removeCatalogImage,
   uploadCatalogImage,
   validateCatalogImage,
@@ -139,6 +140,9 @@ export async function POST(request: Request) {
     return NextResponse.json(serializeInventoryBatch(created), { status: 201 });
   } catch (error) {
     if (uploadedPath) await removeCatalogImage(uploadedPath);
+    const blobError = getBlobUploadError(error);
+    if (blobError)
+      return NextResponse.json({ error: blobError }, { status: 503 });
     if ((error as { code?: string }).code === "P2002") {
       return NextResponse.json(
         {

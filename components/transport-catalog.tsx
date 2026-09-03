@@ -55,6 +55,9 @@ type Vehicle = {
   parts: VehiclePart[];
 };
 
+let vehiclesMemoryCache: Vehicle[] | null = null;
+let vehiclesRequest: Promise<Vehicle[]> | null = null;
+
 const fuelLabels: Record<FuelType, string> = {
   GASOLINE: "Бензин",
   DIESEL: "Дизель",
@@ -117,7 +120,9 @@ function VehicleImage({
 }
 
 export function TransportCatalog() {
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>(
+    vehiclesMemoryCache ?? [],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -133,12 +138,29 @@ export function TransportCatalog() {
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (vehiclesMemoryCache) {
+      setVehicles(vehiclesMemoryCache);
+      setLoading(false);
+      return;
+    }
     let active = true;
-    fetch("/api/vehicles")
-      .then(async (response) => {
-        if (!response.ok) throw new Error(await readError(response));
-        return response.json() as Promise<Vehicle[]>;
-      })
+    if (!vehiclesRequest) {
+      vehiclesRequest = fetch("/api/vehicles")
+        .then(async (response) => {
+          if (!response.ok) throw new Error(await readError(response));
+          return response.json() as Promise<Vehicle[]>;
+        })
+        .then((data) => {
+          vehiclesMemoryCache = data;
+          vehiclesRequest = null;
+          return data;
+        })
+        .catch((reason: unknown) => {
+          vehiclesRequest = null;
+          throw reason;
+        });
+    }
+    vehiclesRequest
       .then((data) => {
         if (active) setVehicles(data);
       })
@@ -157,6 +179,14 @@ export function TransportCatalog() {
       active = false;
     };
   }, []);
+
+  function updateVehicles(updater: (current: Vehicle[]) => Vehicle[]) {
+    setVehicles((current) => {
+      const next = updater(current);
+      vehiclesMemoryCache = next;
+      return next;
+    });
+  }
 
   const selected =
     vehicles.find((vehicle) => vehicle.id === selectedId) ?? null;
@@ -214,7 +244,7 @@ export function TransportCatalog() {
       return;
     }
     const vehicle = (await response.json()) as Vehicle;
-    setVehicles((current) =>
+    updateVehicles((current) =>
       editing
         ? current.map((item) => (item.id === vehicle.id ? vehicle : item))
         : [vehicle, ...current],
@@ -243,7 +273,7 @@ export function TransportCatalog() {
       return;
     }
     const part = (await response.json()) as VehiclePart;
-    setVehicles((current) =>
+    updateVehicles((current) =>
       current.map((vehicle) =>
         vehicle.id === selected.id
           ? {
@@ -273,7 +303,7 @@ export function TransportCatalog() {
       setError(await readError(response));
       return;
     }
-    setVehicles((current) =>
+    updateVehicles((current) =>
       current.map((vehicle) =>
         vehicle.id === selected.id
           ? {
@@ -310,7 +340,7 @@ export function TransportCatalog() {
       setError(await readError(response));
       return;
     }
-    setVehicles((current) =>
+    updateVehicles((current) =>
       current.filter((vehicle) => vehicle.id !== selected.id),
     );
     setSelectedId(null);

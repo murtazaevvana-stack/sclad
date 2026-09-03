@@ -13,6 +13,7 @@ import {
   getCachedConsumerCatalog,
 } from "@/lib/cached-data";
 import {
+  getBlobUploadError,
   removeCatalogImage,
   uploadCatalogImage,
   validateCatalogImage,
@@ -134,6 +135,9 @@ export async function POST(request: Request) {
     return NextResponse.json(serializeCatalogMaterial(item), { status: 201 });
   } catch (error) {
     if (uploadedPath) await removeCatalogImage(uploadedPath);
+    const blobError = getBlobUploadError(error);
+    if (blobError)
+      return NextResponse.json({ error: blobError }, { status: 503 });
     if ((error as { code?: string }).code === "P2002")
       return NextResponse.json(
         { error: "Этот Stock Code уже добавлен в выбранный каталог" },

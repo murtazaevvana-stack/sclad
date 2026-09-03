@@ -12,6 +12,7 @@ import {
   consumerCatalogCacheTag,
 } from "@/lib/cached-data";
 import {
+  getBlobUploadError,
   removeCatalogImage,
   uploadCatalogImage,
   validateCatalogImage,
@@ -106,6 +107,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json(serializeCatalogMaterial(item));
   } catch (error) {
     if (uploadedPath) await removeCatalogImage(uploadedPath);
+    const blobError = getBlobUploadError(error);
+    if (blobError)
+      return NextResponse.json({ error: blobError }, { status: 503 });
     if ((error as { code?: string }).code === "P2002")
       return NextResponse.json(
         { error: "Такой Stock Code уже существует" },

@@ -8,6 +8,7 @@ import {
   uploadPartImage,
   validatePartImage,
 } from "@/lib/part-image";
+import { getBlobUploadError } from "@/lib/catalog-image";
 import {
   parseVehiclePartInput,
   serializeVehiclePart,
@@ -59,6 +60,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json(serializeVehiclePart(part), { status: 201 });
   } catch (error) {
     if (uploadedPath) await removePartImage(uploadedPath);
+    const blobError = getBlobUploadError(error);
+    if (blobError)
+      return NextResponse.json({ error: blobError }, { status: 503 });
     if ((error as { code?: string }).code === "P2002")
       return NextResponse.json(
         { error: "Этот Stock Code уже добавлен для данной машины" },

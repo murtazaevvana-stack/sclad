@@ -491,8 +491,39 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   .part-row { grid-template-columns: minmax(145px, .75fr) minmax(0, 1fr) 34px; gap: 10px; }.part-code { padding: 13px 27px 13px 11px; }.part-code code { font-size: 13px; }
 }
 
+/* Clear inventory form and readable material rows */
+.form-section-label { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 5px 0 17px; padding: 11px 13px; border: 1px solid #d8e5f5; border-radius: 9px; background: #f4f8fe; }
+.form-section-label.second { margin-top: 25px; border-color: #dfe5ed; background: #f8fafc; }
+.form-section-label b { color: #2468d5; font-size: 10px; letter-spacing: .1em; }
+.form-section-label span { color: #718096; font-size: 10px; }
+.material-form label > small, .drawer-form label > small { color: #8793a4; font-size: 9px; font-weight: 480; line-height: 1.4; }
+.material-description-cell { width: 34%; min-width: 320px; white-space: normal; }
+.inventory-material-cell { align-items: flex-start; }
+.inventory-material-cell > span:last-child { padding-top: 2px; }
+.inventory-material-cell > span:last-child b { color: #18283f; font-size: 13px; font-weight: 720; line-height: 1.42; white-space: normal; overflow-wrap: anywhere; }
+.inventory-material-cell > span:last-child small { max-width: 440px; color: #758399; font-size: 10px; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.stock-batch-cell { min-width: 170px; }
+.table-stock-code { display: inline-block; max-width: 220px; color: #1256ba; font-family: "Cascadia Code", Consolas, monospace; font-size: 13px; font-weight: 900; line-height: 1.35; overflow-wrap: anywhere; white-space: normal; }
+.stock-batch-cell > small { display: flex; width: fit-content; max-width: 220px; align-items: center; gap: 6px; margin-top: 8px; color: #53657d; font-family: "Cascadia Code", Consolas, monospace; font-size: 10px; font-weight: 700; overflow-wrap: anywhere; white-space: normal; }
+.stock-batch-cell > small > span { padding: 3px 5px; border-radius: 5px; background: #eef3f8; color: #758399; font-family: inherit; font-size: 7px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.inventory-workspace .search-row .sort-select { min-width: 220px; }
+.dark .form-section-label { border-color: var(--border); background: #132036; }
+.dark .inventory-material-cell > span:last-child b { color: var(--foreground); }
+.dark .table-stock-code { color: #70a9ff; }
+.dark .stock-batch-cell > small > span { background: #17263a; color: #95a3b5; }
+@media (max-width: 900px) {
+  .inventory-workspace .search-row { flex-wrap: wrap; }
+  .inventory-workspace .search-row .search { flex-basis: 100%; }
+  .inventory-workspace .search-row select { flex: 1; }
+}
+@media (max-width: 600px) {
+  .form-section-label { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .material-form .form-row { grid-template-columns: 1fr; }
+  .inventory-workspace .search-row .sort-select { min-width: 100%; }
+}
+
 /* Inventory material photos (K301 / K411) */
-.inventory-material-cell { display: flex; min-width: 230px; align-items: center; gap: 11px; }
+.inventory-material-cell { display: flex; min-width: 230px; align-items: flex-start; gap: 11px; }
 .inventory-material-cell > span:last-child { display: flex; min-width: 0; flex-direction: column; }
 .inventory-material-image { position: relative; display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; overflow: hidden; border: 1px solid #e1e7ef; border-radius: 9px; background: #f6f8fb; color: #a5b2c2; }
 .inventory-material-image > svg { width: 18px; height: 18px; stroke-width: 1.5; }
@@ -507,8 +538,11 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 .inventory-image-upload > span svg { width: 16px; color: #2468d5; }
 .inventory-image-upload input { padding: 8px 10px; font-size: 11px; }
 .inventory-image-upload small { color: #7b899c; font-size: 9px; font-weight: 500; line-height: 1.45; }
+.inventory-material-cell .material-category { width: fit-content; margin-top: 5px; padding: 3px 6px; border-radius: 5px; background: #f0f4f9; color: #5f7188; font-size: 8px; font-weight: 750; letter-spacing: .035em; }
+.inventory-material-cell .material-description-en { margin-top: 5px; color: #718096; font-size: 10px; line-height: 1.45; }
 .dark .inventory-material-image { border-color: var(--border); background: #101925; }
 .dark .inventory-detail-image { border-color: var(--border); background: #fff; }
+.dark .inventory-material-cell .material-category { background: #17263a; color: #a8b6c8; }
 @media (max-width: 700px) {
   .inventory-material-cell { min-width: 200px; }
   .inventory-detail-image { height: auto; aspect-ratio: 16 / 9; }
