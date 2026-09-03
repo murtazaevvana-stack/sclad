@@ -6,6 +6,7 @@ import {
   CarFront,
   Check,
   Copy,
+  CopyPlus,
   Hash,
   ImageIcon,
   Maximize2,
@@ -139,6 +140,10 @@ export function TransportCatalog() {
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
   const [partTemplateId, setPartTemplateId] = useState("");
+  const [copyPartId, setCopyPartId] = useState<string | null>(null);
+  const [copyTargetVehicleId, setCopyTargetVehicleId] = useState("");
+  const [copyingPart, setCopyingPart] = useState(false);
+  const [partNotice, setPartNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (vehiclesMemoryCache) {
@@ -197,6 +202,17 @@ export function TransportCatalog() {
     selected?.parts.find((part) => part.id === editingPartId) ?? null;
   const previewPart =
     selected?.parts.find((part) => part.id === previewPartId) ?? null;
+  const partToCopy =
+    selected?.parts.find((part) => part.id === copyPartId) ?? null;
+  const copyTargets = partToCopy
+    ? vehicles.filter(
+        (vehicle) =>
+          vehicle.id !== selected?.id &&
+          !vehicle.parts.some(
+            (part) => part.stockCode === partToCopy.stockCode,
+          ),
+      )
+    : [];
   const availablePartCategories = partCategoryOptions.filter((option) =>
     selected?.parts.some((part) => part.category === option.value),
   );
@@ -347,6 +363,40 @@ export function TransportCatalog() {
     } catch {
       setError("Не удалось скопировать Stock Code");
     }
+  }
+
+  async function copyPartToVehicle() {
+    if (!partToCopy || !copyTargetVehicleId) return;
+    setCopyingPart(true);
+    setError(null);
+    const response = await fetch(
+      `/api/vehicles/${copyTargetVehicleId}/parts/copy`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourcePartId: partToCopy.id }),
+      },
+    );
+    if (!response.ok) {
+      setError(await readError(response));
+      setCopyingPart(false);
+      return;
+    }
+    const copiedPart = (await response.json()) as VehiclePart;
+    const targetModel =
+      vehicles.find((vehicle) => vehicle.id === copyTargetVehicleId)?.model ??
+      "другую машину";
+    updateVehicles((current) =>
+      current.map((vehicle) =>
+        vehicle.id === copyTargetVehicleId
+          ? { ...vehicle, parts: [copiedPart, ...vehicle.parts] }
+          : vehicle,
+      ),
+    );
+    setPartNotice(`${partToCopy.stockCode} добавлен к ${targetModel}`);
+    setCopyPartId(null);
+    setCopyTargetVehicleId("");
+    setCopyingPart(false);
   }
 
   async function deleteVehicle() {
@@ -573,6 +623,7 @@ export function TransportCatalog() {
                 Добавить
               </button>
             </div>
+            {partNotice && <p className="part-notice">{partNotice}</p>}
 
             {selected.parts.length > 0 && (
               <div
@@ -663,6 +714,18 @@ export function TransportCatalog() {
                     </div>
                     <div className="part-actions">
                       <button
+                        className="part-copy-to-vehicle"
+                        onClick={() => {
+                          setError(null);
+                          setCopyTargetVehicleId("");
+                          setCopyPartId(part.id);
+                        }}
+                        aria-label="Добавить к другой машине"
+                        title="Добавить к другой машине"
+                      >
+                        <CopyPlus />
+                      </button>
+                      <button
                         className="part-edit"
                         onClick={() => {
                           setError(null);
@@ -721,6 +784,80 @@ export function TransportCatalog() {
             <div>
               <code>{previewPart.stockCode}</code>
               <b>{previewPart.descriptionRu}</b>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {partToCopy && (
+        <div className="modal-backdrop">
+          <div className="modal copy-part-modal">
+            <div className="modal-head">
+              <div>
+                <span className="eyebrow">СОВМЕСТИМОСТЬ ЗАПЧАСТИ</span>
+                <h2>Добавить к другой машине</h2>
+                <p>Исходная запись останется на текущем автомобиле.</p>
+              </div>
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  setCopyPartId(null);
+                  setCopyTargetVehicleId("");
+                }}
+              >
+                <X />
+              </button>
+            </div>
+            <div className="copy-part-source">
+              <span>STOCK CODE</span>
+              <code>{partToCopy.stockCode}</code>
+              <b>{partToCopy.descriptionRu}</b>
+            </div>
+            {copyTargets.length ? (
+              <label>
+                Автомобиль
+                <select
+                  value={copyTargetVehicleId}
+                  onChange={(event) =>
+                    setCopyTargetVehicleId(event.target.value)
+                  }
+                >
+                  <option value="">Выберите машину</option>
+                  {copyTargets.map((vehicle) => (
+                    <option key={vehicle.id} value={vehicle.id}>
+                      {vehicle.model}
+                      {vehicle.plateNumber ? ` · ${vehicle.plateNumber}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="copy-part-empty">
+                Нет другой машины, куда можно добавить этот Stock Code.
+              </p>
+            )}
+            {error && (
+              <p className="catalog-error" role="alert">
+                {error}
+              </p>
+            )}
+            <div className="modal-actions">
+              <button
+                className="secondary"
+                onClick={() => {
+                  setCopyPartId(null);
+                  setCopyTargetVehicleId("");
+                }}
+              >
+                Отмена
+              </button>
+              <button
+                className="primary"
+                disabled={!copyTargetVehicleId || copyingPart}
+                onClick={copyPartToVehicle}
+              >
+                {copyingPart ? "Добавляем…" : "Добавить к машине"}
+              </button>
             </div>
           </div>
         </div>

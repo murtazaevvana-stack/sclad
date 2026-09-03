@@ -929,6 +929,8 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 .part-actions button { display: grid; width: 29px; height: 29px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: #758397; }
 .part-actions button:hover { background: #eef4fc; color: #2468d5; }
 .part-actions .part-delete:hover { background: #fff0f1; color: #c94e5a; }
+.part-actions .part-copy-to-vehicle { color: #2468d5; }
+.part-actions .part-copy-to-vehicle:hover { background: #eaf3ff; color: #1258bd; }
 .part-actions svg { width: 14px; height: 14px; }
 .part-image-upload > span { display: flex; align-items: center; gap: 7px; }
 .part-image-upload > span svg { width: 16px; color: #2468d5; }
@@ -937,6 +939,18 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 .part-template-select { margin-bottom: 18px !important; padding: 12px; border: 1px solid #cfe0f5; border-radius: 9px; background: #f4f8fe; }
 .part-template-select small { color: #73849a; font-size: 9px; font-weight: 500; }
 .dark .part-template-select { border-color: #294665; background: #132036; }
+.part-notice { margin: -3px 0 12px; padding: 9px 11px; border: 1px solid #c6e8d6; border-radius: 8px; background: #f0faf5; color: #287b59; font-size: 10px; font-weight: 700; }
+.copy-part-modal { width: min(500px, calc(100% - 28px)); }
+.copy-part-source { display: flex; flex-direction: column; gap: 6px; margin-bottom: 17px; padding: 14px; border: 1px solid #d9e5f4; border-radius: 9px; background: #f5f9fe; }
+.copy-part-source span { color: #72839a; font-size: 8px; font-weight: 800; letter-spacing: .09em; }
+.copy-part-source code { color: #1054b7; font-family: "Cascadia Code", Consolas, monospace; font-size: 16px; font-weight: 900; overflow-wrap: anywhere; }
+.copy-part-source b { color: #1d2e45; font-size: 12px; line-height: 1.45; }
+.copy-part-modal label { display: flex; flex-direction: column; gap: 7px; color: #65758b; font-size: 10px; font-weight: 680; }
+.copy-part-modal select { width: 100%; padding: 11px 12px; border: 1px solid #dbe4ef; border-radius: 8px; background: #fff; color: #21344d; font-size: 12px; }
+.copy-part-empty { margin: 0; padding: 13px; border-radius: 8px; background: #f5f7fa; color: #748398; font-size: 11px; line-height: 1.5; }
+.dark .copy-part-source { border-color: var(--border); background: #132036; }
+.dark .copy-part-source b { color: var(--foreground); }
+.dark .copy-part-modal select { border-color: var(--border); background: var(--card); color: var(--foreground); }
 .part-preview-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 24px; background: #111b29d9; backdrop-filter: blur(5px); }
 .part-preview { position: relative; display: flex; width: min(900px, 94vw); max-height: 92vh; flex-direction: column; overflow: hidden; border: 1px solid #ffffff26; border-radius: 16px; background: #fff; box-shadow: 0 28px 80px #0006; }
 .part-preview > .close { z-index: 3; top: 14px; right: 14px; background: #fffffff2; }
