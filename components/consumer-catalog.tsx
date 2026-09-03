@@ -42,9 +42,25 @@ async function readError(response: Response) {
   return payload?.error ?? "Произошла ошибка";
 }
 
-function MaterialImage({ material }: { material: CatalogMaterial }) {
+function MaterialImage({
+  material,
+  onOpen,
+}: {
+  material: CatalogMaterial;
+  onOpen?: () => void;
+}) {
   return (
-    <span className="consumer-image-frame">
+    <button
+      type="button"
+      className={`consumer-image-frame ${material.hasImage ? "has-image" : ""}`}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (material.hasImage) onOpen?.();
+      }}
+      aria-label={
+        material.hasImage ? "Открыть фото материала" : "Фото отсутствует"
+      }
+    >
       <span className="consumer-image-placeholder">
         <Package />
       </span>
@@ -58,7 +74,7 @@ function MaterialImage({ material }: { material: CatalogMaterial }) {
           }}
         />
       )}
-    </span>
+    </button>
   );
 }
 
@@ -77,6 +93,10 @@ export function ConsumerCatalog({
   const [error, setError] = useState<string | null>(null);
   const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
   const [copied, setCopied] = useState(false);
+  const [preview, setPreview] = useState<CatalogMaterial | null>(null);
+  const [copyTarget, setCopyTarget] = useState<ConsumerWarehouseCode | "">("");
+  const [copying, setCopying] = useState(false);
+  const [copySuccess, setCopySuccess] = useState<string | null>(null);
 
   useEffect(() => {
     const cached = catalogMemoryCache.get(warehouseCode);
@@ -213,6 +233,38 @@ export function ConsumerCatalog({
     }
   }
 
+  async function copyToCatalog() {
+    if (!selected || !copyTarget) return;
+    setCopying(true);
+    setError(null);
+    setCopySuccess(null);
+    const form = new FormData();
+    form.set("warehouseCode", copyTarget);
+    form.set("stockCode", selected.stockCode);
+    form.set("descriptionRu", selected.descriptionRu);
+    form.set("descriptionEn", selected.descriptionEn ?? "");
+    form.set("category", selected.category);
+    form.set("unit", selected.unit);
+    form.set("minQuantity", String(selected.minQuantity ?? ""));
+    form.set("maxQuantity", String(selected.maxQuantity ?? ""));
+    form.set("note", selected.note ?? "");
+    const response = await fetch("/api/consumer-materials", {
+      method: "POST",
+      body: form,
+    });
+    if (!response.ok) {
+      setError(await readError(response));
+      setCopying(false);
+      return;
+    }
+    catalogMemoryCache.delete(copyTarget);
+    setCopySuccess(
+      `${selected.stockCode} добавлен в ${copyTarget === "SELLENO" ? "Selleno" : copyTarget}`,
+    );
+    setCopyTarget("");
+    setCopying(false);
+  }
+
   return (
     <>
       <div className="page-intro consumer-intro">
@@ -281,43 +333,64 @@ export function ConsumerCatalog({
           )}
         </div>
       ) : (
-        <div className="consumer-grid">
-          {filtered.map((material) => (
-            <button
-              key={material.id}
-              className="consumer-card"
-              onClick={() => {
-                setError(null);
-                setSelectedId(material.id);
-              }}
-            >
-              <span className="consumer-card-media">
-                <MaterialImage material={material} />
-                <span>{material.category}</span>
-              </span>
-              <span className="consumer-card-body">
-                <code>{material.stockCode}</code>
-                <strong>{material.descriptionRu}</strong>
-                <small>
-                  {material.descriptionEn || "English description not provided"}
-                </small>
-                <span className="consumer-limits">
-                  <span>
-                    <small>MIN</small>
-                    <b>
-                      {material.minQuantity ?? "—"} {material.unit}
+        <div className="consumer-table-wrap">
+          <table className="consumer-table">
+            <thead>
+              <tr>
+                <th>Фото</th>
+                <th>Stock Code</th>
+                <th>Описание материала</th>
+                <th>Категория</th>
+                <th>Min</th>
+                <th>Max</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((material) => (
+                <tr
+                  key={material.id}
+                  onClick={() => {
+                    setError(null);
+                    setSelectedId(material.id);
+                  }}
+                >
+                  <td>
+                    <MaterialImage
+                      material={material}
+                      onOpen={() => setPreview(material)}
+                    />
+                  </td>
+                  <td>
+                    <code className="consumer-table-code">
+                      {material.stockCode}
+                    </code>
+                  </td>
+                  <td className="consumer-table-description">
+                    <b>{material.descriptionRu}</b>
+                    <small>
+                      {material.descriptionEn ||
+                        "Описание на английском не указано"}
+                    </small>
+                  </td>
+                  <td>
+                    <span className="consumer-category-chip">
+                      {material.category}
+                    </span>
+                  </td>
+                  <td>
+                    <b className="consumer-limit-value">
+                      {material.minQuantity ?? "—"} <span>{material.unit}</span>
                     </b>
-                  </span>
-                  <span>
-                    <small>MAX</small>
-                    <b>
-                      {material.maxQuantity ?? "—"} {material.unit}
+                  </td>
+                  <td>
+                    <b className="consumer-limit-value">
+                      {material.maxQuantity ?? "—"} <span>{material.unit}</span>
                     </b>
-                  </span>
-                </span>
-              </span>
-            </button>
-          ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -334,7 +407,10 @@ export function ConsumerCatalog({
               <X />
             </button>
             <div className="consumer-detail-image">
-              <MaterialImage material={selected} />
+              <MaterialImage
+                material={selected}
+                onOpen={() => setPreview(selected)}
+              />
             </div>
             <div className="consumer-detail-title">
               <div>
@@ -393,11 +469,72 @@ export function ConsumerCatalog({
                 <p>{selected.note}</p>
               </div>
             )}
+            <div className="consumer-copy-catalog">
+              <div>
+                <span>ДОБАВИТЬ В ДРУГОЙ КАТАЛОГ</span>
+                <small>
+                  Все данные и фото Stock Code будут использованы повторно
+                </small>
+              </div>
+              <div>
+                <select
+                  value={copyTarget}
+                  onChange={(event) =>
+                    setCopyTarget(
+                      event.target.value as ConsumerWarehouseCode | "",
+                    )
+                  }
+                >
+                  <option value="">Выберите склад</option>
+                  {(["K315", "K316", "SELLENO"] as const)
+                    .filter((code) => code !== warehouseCode)
+                    .map((code) => (
+                      <option key={code} value={code}>
+                        {code === "SELLENO" ? "Selleno" : code}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="secondary"
+                  onClick={copyToCatalog}
+                  disabled={!copyTarget || copying}
+                >
+                  {copying ? "Добавляем…" : "Добавить"}
+                </button>
+              </div>
+              {copySuccess && <p>{copySuccess}</p>}
+              {error && (
+                <p className="catalog-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
             <button className="delete-link" onClick={removeMaterial}>
               <Trash2 />
               Удалить из каталога {displayName}
             </button>
           </aside>
+        </div>
+      )}
+
+      {preview && (
+        <div className="part-preview-backdrop" onClick={() => setPreview(null)}>
+          <div
+            className="part-preview"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button className="icon-btn close" onClick={() => setPreview(null)}>
+              <X />
+            </button>
+            <img
+              src={`/api/catalog-images/${preview.id}?v=${encodeURIComponent(preview.updatedAt)}`}
+              alt={preview.descriptionRu}
+            />
+            <div>
+              <code>{preview.stockCode}</code>
+              <b>{preview.descriptionRu}</b>
+            </div>
+          </div>
         </div>
       )}
 

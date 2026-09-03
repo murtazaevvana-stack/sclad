@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Atom,
   Bell,
+  Building2,
   BookOpen,
   ChevronDown,
   Clock3,
@@ -23,13 +24,14 @@ import {
 import { logoutAction } from "./login/actions";
 import { TransportCatalog } from "@/components/transport-catalog";
 import { MaterialDocuments } from "@/components/material-documents";
+import { CostCenters } from "@/components/cost-centers";
 import {
   ConsumerCatalog,
   type ConsumerWarehouseCode,
 } from "@/components/consumer-catalog";
 
 type StorageSection = "K301" | "K411";
-type Section = StorageSection | "K506" | ConsumerWarehouseCode;
+type Section = StorageSection | "K506" | ConsumerWarehouseCode | "COST_CENTERS";
 type Material = {
   id: string;
   materialId: string;
@@ -121,8 +123,14 @@ export default function Home() {
   const isConsumerCatalog =
     section === "K315" || section === "K316" || section === "SELLENO";
   const isStorage = section === "K301" || section === "K411";
+  const isCostCenters = section === "COST_CENTERS";
   const inventorySection: StorageSection = isStorage ? section : "K301";
-  const sectionLabel = section === "SELLENO" ? "Selleno" : section;
+  const sectionLabel =
+    section === "SELLENO"
+      ? "Selleno"
+      : section === "COST_CENTERS"
+        ? "Справочники"
+        : section;
 
   useEffect(() => {
     if (section !== "K301" && section !== "K411") return;
@@ -202,11 +210,13 @@ export default function Home() {
   }, [query, filter, isStorage, inventory, inventorySection, sortOrder]);
   const heading = isTransport
     ? "Транспорт"
-    : isConsumerCatalog
-      ? "Постоянные материалы"
-      : section === "K301"
-        ? "Материалы"
-        : "Материалы и химия";
+    : isCostCenters
+      ? "Центры затрат"
+      : isConsumerCatalog
+        ? "Постоянные материалы"
+        : section === "K301"
+          ? "Материалы"
+          : "Материалы и химия";
   const attentionCount = inventory[inventorySection].filter(
     (item) => daysLeft(item.expiry) <= 60,
   ).length;
@@ -358,6 +368,18 @@ export default function Home() {
                 <small>Материалы</small>
               </button>
             ))}
+            <p className="nav-label catalog-nav-label">СПРАВОЧНИКИ</p>
+            <button
+              className={`nav-item ${section === "COST_CENTERS" ? "active" : ""}`}
+              onClick={() => {
+                setSection("COST_CENTERS");
+                setMobile(false);
+              }}
+            >
+              <Building2 />
+              <span>Центры затрат</span>
+              <small>Объекты</small>
+            </button>
           </nav>
           <div className="sidebar-foot">
             <i />
@@ -414,6 +436,7 @@ export default function Home() {
           </header>
           <div className="content">
             {isTransport && <TransportCatalog />}
+            {isCostCenters && <CostCenters />}
             {isConsumerCatalog && (
               <ConsumerCatalog
                 warehouseCode={section as ConsumerWarehouseCode}
@@ -422,7 +445,9 @@ export default function Home() {
             )}
             <div
               className={`${
-                isTransport || isConsumerCatalog ? "legacy-content-hidden" : ""
+                isTransport || isConsumerCatalog || isCostCenters
+                  ? "legacy-content-hidden"
+                  : ""
               } ${isStorage ? "inventory-workspace" : ""}`}
             >
               <div className="page-intro">

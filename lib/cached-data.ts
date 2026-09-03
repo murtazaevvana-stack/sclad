@@ -15,6 +15,7 @@ export function inventoryCacheTag(warehouseCode: string) {
 }
 
 export const vehiclesCacheTag = "vehicles";
+export const costCentersCacheTag = "cost-centers";
 
 export function materialDocumentsCacheTag(materialId: string) {
   return `material-documents:${materialId}`;
@@ -62,6 +63,20 @@ export async function getCachedVehicles() {
   });
 
   return vehicles.map(serializeVehicle);
+}
+
+export async function getCachedCostCenters() {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(costCentersCacheTag);
+  const centers = await prisma.costCenter.findMany({
+    orderBy: [{ code: "asc" }],
+  });
+  return centers.map((center) => ({
+    ...center,
+    updatedAt: center.updatedAt.toISOString(),
+  }));
 }
 
 export async function getCachedBatchDocuments(batchId: string) {

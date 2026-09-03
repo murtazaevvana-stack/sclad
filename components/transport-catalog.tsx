@@ -136,6 +136,7 @@ export function TransportCatalog() {
   const [previewPartId, setPreviewPartId] = useState<string | null>(null);
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
+  const [partTemplateId, setPartTemplateId] = useState("");
 
   useEffect(() => {
     if (vehiclesMemoryCache) {
@@ -201,6 +202,24 @@ export function TransportCatalog() {
     selected?.parts.filter(
       (part) => partCategory === "ALL" || part.category === partCategory,
     ) ?? [];
+  const reusableParts = useMemo(() => {
+    const ownCodes = new Set(selected?.parts.map((part) => part.stockCode));
+    const seen = new Set<string>();
+    return vehicles.flatMap((vehicle) =>
+      vehicle.id === selected?.id
+        ? []
+        : vehicle.parts
+            .filter((part) => {
+              if (ownCodes.has(part.stockCode) || seen.has(part.stockCode))
+                return false;
+              seen.add(part.stockCode);
+              return true;
+            })
+            .map((part) => ({ part, vehicleModel: vehicle.model })),
+    );
+  }, [selected, vehicles]);
+  const partTemplate =
+    reusableParts.find(({ part }) => part.id === partTemplateId)?.part ?? null;
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return vehicles;
@@ -289,6 +308,7 @@ export function TransportCatalog() {
     );
     setPartFormOpen(false);
     setEditingPartId(null);
+    setPartTemplateId("");
     setSaving(false);
   }
 
@@ -543,6 +563,7 @@ export function TransportCatalog() {
                 onClick={() => {
                   setError(null);
                   setEditingPartId(null);
+                  setPartTemplateId("");
                   setPartFormOpen(true);
                 }}
               >
@@ -644,6 +665,7 @@ export function TransportCatalog() {
                         onClick={() => {
                           setError(null);
                           setEditingPartId(part.id);
+                          setPartTemplateId("");
                           setPartFormOpen(true);
                         }}
                         aria-label="Изменить запчасть"
@@ -864,9 +886,11 @@ export function TransportCatalog() {
           onClick={() => {
             setPartFormOpen(false);
             setEditingPartId(null);
+            setPartTemplateId("");
           }}
         >
           <form
+            key={`${editingPart?.id ?? "new"}-${partTemplateId}`}
             className="modal material-form part-form"
             onSubmit={savePart}
             onClick={(event) => event.stopPropagation()}
@@ -885,16 +909,36 @@ export function TransportCatalog() {
                 onClick={() => {
                   setPartFormOpen(false);
                   setEditingPartId(null);
+                  setPartTemplateId("");
                 }}
               >
                 <X />
               </button>
             </div>
+            {!editingPart && reusableParts.length > 0 && (
+              <label className="part-template-select">
+                Взять данные готовой запчасти
+                <select
+                  value={partTemplateId}
+                  onChange={(event) => setPartTemplateId(event.target.value)}
+                >
+                  <option value="">Заполнить вручную</option>
+                  {reusableParts.map(({ part, vehicleModel }) => (
+                    <option key={part.id} value={part.id}>
+                      {part.stockCode} · {part.descriptionRu} · {vehicleModel}
+                    </option>
+                  ))}
+                </select>
+                <small>Stock Code и описания подставятся автоматически</small>
+              </label>
+            )}
             <label>
               Категория
               <select
                 name="category"
-                defaultValue={editingPart?.category ?? "OTHER"}
+                defaultValue={
+                  editingPart?.category ?? partTemplate?.category ?? "OTHER"
+                }
                 required
               >
                 {partCategoryOptions.map((option) => (
@@ -911,7 +955,9 @@ export function TransportCatalog() {
                 required
                 placeholder="901238"
                 autoFocus
-                defaultValue={editingPart?.stockCode ?? ""}
+                defaultValue={
+                  editingPart?.stockCode ?? partTemplate?.stockCode ?? ""
+                }
               />
             </label>
             <label>
@@ -920,7 +966,11 @@ export function TransportCatalog() {
                 name="descriptionRu"
                 required
                 placeholder="Лампа головного света"
-                defaultValue={editingPart?.descriptionRu ?? ""}
+                defaultValue={
+                  editingPart?.descriptionRu ??
+                  partTemplate?.descriptionRu ??
+                  ""
+                }
               />
             </label>
             <label>
@@ -928,7 +978,11 @@ export function TransportCatalog() {
               <input
                 name="descriptionEn"
                 placeholder="Headlight bulb"
-                defaultValue={editingPart?.descriptionEn ?? ""}
+                defaultValue={
+                  editingPart?.descriptionEn ??
+                  partTemplate?.descriptionEn ??
+                  ""
+                }
               />
             </label>
             <label className="part-image-upload">
@@ -955,6 +1009,7 @@ export function TransportCatalog() {
                 onClick={() => {
                   setPartFormOpen(false);
                   setEditingPartId(null);
+                  setPartTemplateId("");
                 }}
               >
                 Отмена
