@@ -1975,3 +1975,374 @@ td code { display: block; font-size: 13px; font-weight: 700; }
     justify-content: center;
   }
 }
+
+/* Drawers and forms must cover the sticky header. */
+.drawer-backdrop {
+  z-index: 50;
+}
+.modal-backdrop {
+  z-index: 80;
+}
+
+/* Clear K506 filters and aligned row actions */
+.vehicle-details .part-filters .part-filter,
+.vehicle-details .part-filter-lights,
+.vehicle-details .part-filter-batteries,
+.vehicle-details .part-filter-electrical,
+.vehicle-details .part-filter-alternators,
+.vehicle-details .part-filter-suspension,
+.vehicle-details .part-filter-shocks_struts,
+.vehicle-details .part-filter-tires_wheels,
+.vehicle-details .part-filter-engine,
+.vehicle-details .part-filter-consumables,
+.vehicle-details .part-filter-filters,
+.vehicle-details .part-filter-other {
+  --filter-tone: #2468d5 !important;
+}
+.vehicle-details .part-filters .part-filter {
+  min-height: 48px;
+  padding: 9px 11px;
+  border: 1px solid #d7e1ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #314861;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.3;
+  box-shadow: none;
+}
+.vehicle-details .part-filters .part-filter:hover {
+  border-color: #9fbce3;
+  background: #f5f9ff;
+  color: #1659b5;
+  box-shadow: none;
+}
+.vehicle-details .part-filters .part-filter.active {
+  border-color: #3779d8;
+  background: #eaf3ff;
+  color: #0c55bb;
+  box-shadow: inset 0 0 0 1px #3779d814;
+}
+.vehicle-details .part-filters .part-filter span,
+.vehicle-details .part-filters .part-filter.active span {
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: #edf1f6;
+  color: #4f6178;
+  font-size: 11px;
+  font-weight: 900;
+}
+.vehicle-details .part-filters .part-filter.active span {
+  background: #d4e6ff;
+  color: #0d56ba;
+}
+.vehicle-details .part-actions {
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 6px 5px;
+}
+.vehicle-details .part-actions button,
+.vehicle-details .part-actions .part-copy-to-vehicle,
+.vehicle-details .part-actions .part-edit,
+.vehicle-details .part-actions .part-delete {
+  width: 31px;
+  height: 31px;
+  min-width: 31px;
+  margin: 0;
+  padding: 0;
+  align-self: center;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #597089;
+}
+.vehicle-details .part-actions .part-copy-to-vehicle:hover,
+.vehicle-details .part-actions .part-edit:hover {
+  border-color: #a9c3e6;
+  background: #edf5ff;
+  color: #185dbd;
+}
+.vehicle-details .part-actions .part-delete:hover {
+  border-color: #ecc2c8;
+  background: #fff1f2;
+  color: #c44250;
+}
+.dark .vehicle-details .part-filters .part-filter {
+  border-color: var(--border);
+  background: #111a27;
+  color: #cad5e3;
+}
+.dark .vehicle-details .part-filters .part-filter.active {
+  border-color: #477fcb;
+  background: #162b49;
+  color: #dbeaff;
+}
+
+/* Desktop drawers start below the complete main header. */
+@media (min-width: 761px) {
+  .drawer-backdrop {
+    top: 84px;
+  }
+}
+
+/* Compact desktop forms with controls always inside the viewport. */
+.modal-backdrop {
+  padding: 16px;
+}
+.modal-backdrop > .material-form {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px;
+  scrollbar-width: thin;
+  scrollbar-color: #bdc9d8 transparent;
+}
+.modal-backdrop > .material-form::-webkit-scrollbar {
+  width: 7px;
+}
+.modal-backdrop > .material-form::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #bdc9d8;
+  background-clip: padding-box;
+}
+.modal-backdrop > .material-form .modal-head {
+  margin-bottom: 17px;
+}
+.modal-backdrop > .material-form .modal-head h2 {
+  margin-top: 5px;
+  font-size: 23px;
+}
+.modal-backdrop > .material-form .modal-head p {
+  margin-top: 7px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.modal-backdrop > .material-form label {
+  gap: 6px;
+  margin-bottom: 11px;
+  font-size: 11px;
+}
+.modal-backdrop > .material-form input,
+.modal-backdrop > .material-form select {
+  min-height: 40px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+.modal-backdrop > .material-form .form-row {
+  gap: 12px;
+}
+.modal-backdrop > .material-form .form-section-label {
+  min-height: 38px;
+  margin: 2px 0 12px;
+  padding: 8px 11px;
+}
+.modal-backdrop > .material-form .form-section-label.second {
+  margin-top: 16px;
+}
+.modal-backdrop > .material-form .inventory-image-upload,
+.modal-backdrop > .material-form .consumer-file,
+.modal-backdrop > .material-form .part-image-upload {
+  margin-bottom: 10px;
+}
+.modal-backdrop > .material-form .modal-actions {
+  position: sticky;
+  z-index: 4;
+  bottom: -22px;
+  margin: 15px -22px -22px;
+  padding: 12px 22px;
+  border-top: 1px solid #e2e8f0;
+  background: #fffffff2;
+  backdrop-filter: blur(8px);
+}
+.modal-backdrop > .material-form .modal-actions button {
+  min-height: 42px;
+}
+.dark .modal-backdrop > .material-form .modal-actions {
+  border-color: var(--border);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop {
+    padding: 8px;
+  }
+  .modal-backdrop > .material-form {
+    width: 100%;
+    max-height: calc(100dvh - 16px);
+    padding: 18px;
+  }
+  .modal-backdrop > .material-form .modal-actions {
+    bottom: -18px;
+    margin: 14px -18px -18px;
+    padding: 11px 18px;
+  }
+}
+
+/* Fast desktop drawer entrance with a restrained bounce. */
+@keyframes drawer-backdrop-in {
+  from { background-color: #08111d00; }
+  to { background-color: #08111dcc; }
+}
+@keyframes drawer-slide-bounce-in {
+  0% { transform: translate3d(100%, 0, 0); }
+  64% { transform: translate3d(-14px, 0, 0); }
+  82% { transform: translate3d(5px, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .drawer-backdrop {
+    animation: drawer-backdrop-in 260ms ease-out both;
+  }
+  .drawer-backdrop > .details {
+    will-change: transform;
+    animation: drawer-slide-bounce-in 540ms cubic-bezier(.22, .72, .2, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-backdrop,
+  .drawer-backdrop > .details {
+    animation: none !important;
+  }
+}
+
+/* Only the active overlay may scroll. */
+html {
+  scrollbar-gutter: stable;
+}
+body:has(.drawer-backdrop),
+body:has(.modal-backdrop),
+body:has(.part-preview-backdrop) {
+  overflow: hidden;
+}
+
+/* Comfortable K301 / K411 material form on desktop. */
+.modal-backdrop > .inventory-add-form {
+  width: min(860px, calc(100vw - 40px));
+  padding: 26px 28px 28px;
+  border-radius: 15px;
+}
+.modal-backdrop > .inventory-add-form .modal-head {
+  margin-bottom: 20px;
+}
+.modal-backdrop > .inventory-add-form .modal-head h2 {
+  color: #172a43;
+  font-size: 26px;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+.modal-backdrop > .inventory-add-form .modal-head p {
+  max-width: 650px;
+  color: #607187;
+  font-size: 12px;
+}
+.modal-backdrop > .inventory-add-form .form-section-label {
+  min-height: 42px;
+  margin-bottom: 15px;
+  padding: 9px 13px;
+  border-radius: 9px;
+}
+.modal-backdrop > .inventory-add-form .form-section-label b {
+  font-size: 10px;
+  font-weight: 850;
+}
+.modal-backdrop > .inventory-add-form .form-section-label span {
+  font-size: 10px;
+}
+.modal-backdrop > .inventory-add-form label {
+  gap: 7px;
+  margin-bottom: 13px;
+  color: #26384e;
+  font-size: 12px;
+  font-weight: 700;
+}
+.modal-backdrop > .inventory-add-form input,
+.modal-backdrop > .inventory-add-form select {
+  min-height: 44px;
+  padding: 0 13px;
+  border-color: #d6e0eb;
+  border-radius: 9px;
+  background: #f9fbfd;
+  color: #1c304a;
+  font-size: 13px;
+  font-weight: 560;
+}
+.modal-backdrop > .inventory-add-form input:focus,
+.modal-backdrop > .inventory-add-form select:focus {
+  border-color: #76a5e4;
+  background: #fff;
+  box-shadow: 0 0 0 3px #2468d512;
+  outline: none;
+}
+.modal-backdrop > .inventory-add-form label > small {
+  color: #78889d;
+  font-size: 9px;
+  font-weight: 520;
+}
+.modal-backdrop > .inventory-add-form .form-row {
+  gap: 15px;
+}
+.modal-backdrop > .inventory-add-form .inventory-image-upload {
+  min-height: 66px;
+  justify-content: center;
+  padding: 10px 13px;
+  border: 1px dashed #b9cce5;
+  border-radius: 10px;
+  background: #f7faff;
+}
+.modal-backdrop > .inventory-add-form .inventory-image-upload input {
+  min-height: 38px;
+  padding: 6px 8px;
+  background: #fff;
+  font-size: 11px;
+}
+.modal-backdrop > .inventory-add-form .form-section-label.second {
+  margin-top: 18px;
+}
+.modal-backdrop > .inventory-add-form .modal-actions {
+  bottom: -28px;
+  margin: 17px -28px -28px;
+  padding: 13px 28px;
+}
+.modal-backdrop > .inventory-add-form .modal-actions button {
+  min-width: 150px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 760;
+}
+.dark .modal-backdrop > .inventory-add-form .modal-head h2,
+.dark .modal-backdrop > .inventory-add-form label {
+  color: var(--foreground);
+}
+.dark .modal-backdrop > .inventory-add-form input,
+.dark .modal-backdrop > .inventory-add-form select {
+  border-color: var(--border);
+  background: #101925;
+  color: var(--foreground);
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop > .inventory-add-form {
+    width: 100%;
+    padding: 18px;
+  }
+  .modal-backdrop > .inventory-add-form .inventory-description-row {
+    grid-template-columns: 1fr;
+  }
+  .modal-backdrop > .inventory-add-form .modal-actions {
+    bottom: -18px;
+    margin: 14px -18px -18px;
+    padding: 11px 18px;
+  }
+}

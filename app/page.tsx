@@ -1215,7 +1215,7 @@ export default function Home() {
         {add && isStorage && (
           <div className="modal-backdrop">
             <form
-              className="modal material-form"
+              className="modal material-form inventory-add-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 addMaterial(new FormData(e.currentTarget));
@@ -1255,14 +1255,23 @@ export default function Home() {
                   <small>Например: химия, запчасти, расходники</small>
                 </label>
               </div>
-              <label>
-                Название на русском
-                <input name="name" required placeholder="Например, альгицид" />
-              </label>
-              <label>
-                Название на английском
-                <input name="descriptionEn" placeholder="Например, Algicide" />
-              </label>
+              <div className="form-row inventory-description-row">
+                <label>
+                  Название на русском
+                  <input
+                    name="name"
+                    required
+                    placeholder="Например, альгицид"
+                  />
+                </label>
+                <label>
+                  Название на английском
+                  <input
+                    name="descriptionEn"
+                    placeholder="Например, Algicide"
+                  />
+                </label>
+              </div>
               <label className="inventory-image-upload">
                 <span>
                   <ImageIcon />
