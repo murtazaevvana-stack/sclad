@@ -180,8 +180,8 @@ export function CostCenters() {
             <Building2 />
           </span>
           <div>
-            <b>Справочник</b>
-            <small>{centers.length} центров затрат</small>
+            <b>Реестр центров затрат</b>
+            <small>{centers.length} записей в справочнике</small>
           </div>
         </div>
         {loading ? (

@@ -10,6 +10,12 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/vehicles/:path*.webp',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=604800, immutable' },
+        ],
+      },
+      {
         source: '/:path*',
         headers: [
           { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' },

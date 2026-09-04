@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth/server";
 import { getCachedCatalogImagePath } from "@/lib/cached-data";
 
 type RouteContext = { params: Promise<{ materialId: string }> };
-const browserCache = "private, max-age=604800, immutable";
+const browserCache = "private, max-age=2592000, immutable";
 
 export async function GET(request: Request, { params }: RouteContext) {
   const { data: session } = await auth.getSession();

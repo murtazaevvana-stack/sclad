@@ -505,7 +505,8 @@ export function TransportCatalog() {
               <span className="vehicle-card-media">
                 <VehicleImage vehicle={vehicle} />
                 <span className="vehicle-plate-badge">
-                  {vehicle.plateNumber ?? "Без госномера"}
+                  <small>ГОСНОМЕР</small>
+                  <b>{vehicle.plateNumber ?? "Не указан"}</b>
                 </span>
                 <span
                   className={`vehicle-status-badge ${vehicle.parts.length ? "has-parts" : ""}`}
@@ -525,7 +526,10 @@ export function TransportCatalog() {
                       .filter(Boolean)
                       .join(" · ") || "Характеристики не указаны"}
                   </span>
-                  <small>VIN: {vehicle.vinOrChassis ?? "не указан"}</small>
+                  <small className="vehicle-card-vin">
+                    <span>VIN / НОМЕР КУЗОВА</span>
+                    <b>{vehicle.vinOrChassis ?? "Не указан"}</b>
+                  </small>
                 </span>
                 <span className="vehicle-part-count">
                   <small>Запчастей</small>
@@ -631,7 +635,7 @@ export function TransportCatalog() {
                 aria-label="Фильтр категорий запчастей"
               >
                 <button
-                  className={partCategory === "ALL" ? "active" : ""}
+                  className={`part-filter part-filter-all ${partCategory === "ALL" ? "active" : ""}`}
                   onClick={() => setPartCategory("ALL")}
                 >
                   Все <span>{selected.parts.length}</span>
@@ -639,7 +643,7 @@ export function TransportCatalog() {
                 {availablePartCategories.map((option) => (
                   <button
                     key={option.value}
-                    className={partCategory === option.value ? "active" : ""}
+                    className={`part-filter part-filter-${option.value.toLowerCase()} ${partCategory === option.value ? "active" : ""}`}
                     onClick={() => setPartCategory(option.value)}
                   >
                     {option.label}
@@ -681,6 +685,9 @@ export function TransportCatalog() {
                             src={`/api/part-images/${part.id}?v=${encodeURIComponent(part.updatedAt)}`}
                             alt={part.descriptionRu}
                             loading="lazy"
+                            onError={(event) => {
+                              event.currentTarget.style.display = "none";
+                            }}
                           />
                           <Maximize2 className="part-zoom" />
                         </>
