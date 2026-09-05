@@ -54,6 +54,8 @@ export function serializeVehiclePart(part: {
   originalPartNumber: string | null;
   analogPartNumber: string | null;
   imagePath: string | null;
+  imagePath2: string | null;
+  imagePath3: string | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -65,7 +67,12 @@ export function serializeVehiclePart(part: {
     descriptionEn: part.descriptionEn,
     originalPartNumber: part.originalPartNumber,
     analogPartNumber: part.analogPartNumber,
-    hasImage: Boolean(part.imagePath),
+    hasImage: Boolean(part.imagePath || part.imagePath2 || part.imagePath3),
+    imageSlots: [
+      Boolean(part.imagePath),
+      Boolean(part.imagePath2),
+      Boolean(part.imagePath3),
+    ] as [boolean, boolean, boolean],
     createdAt: part.createdAt.toISOString(),
     updatedAt: part.updatedAt.toISOString(),
   };

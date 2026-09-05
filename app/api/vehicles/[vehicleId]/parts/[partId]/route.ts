@@ -35,11 +35,23 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (!parsed.ok)
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   const imageValue = form.get("image");
+  const imageValue2 = form.get("image2");
+  const imageValue3 = form.get("image3");
   const checkedImage = await validatePartImage(
     imageValue instanceof File ? imageValue : null,
   );
+  const checkedImage2 = await validatePartImage(
+    imageValue2 instanceof File ? imageValue2 : null,
+  );
+  const checkedImage3 = await validatePartImage(
+    imageValue3 instanceof File ? imageValue3 : null,
+  );
   if (!checkedImage.ok)
     return NextResponse.json({ error: checkedImage.error }, { status: 400 });
+  if (!checkedImage2.ok)
+    return NextResponse.json({ error: checkedImage2.error }, { status: 400 });
+  if (!checkedImage3.ok)
+    return NextResponse.json({ error: checkedImage3.error }, { status: 400 });
 
   const current = await prisma.vehiclePart.findFirst({
     where: { id: partId, vehicleId },
@@ -48,24 +60,42 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "Запчасть не найдена" }, { status: 404 });
 
   let uploadedPath: string | null = null;
+  let uploadedPath2: string | null = null;
+  let uploadedPath3: string | null = null;
   try {
     if (checkedImage.file)
       uploadedPath = (
         await uploadPartImage(checkedImage.file, parsed.data.stockCode)
+      ).pathname;
+    if (checkedImage2.file)
+      uploadedPath2 = (
+        await uploadPartImage(checkedImage2.file, parsed.data.stockCode)
+      ).pathname;
+    if (checkedImage3.file)
+      uploadedPath3 = (
+        await uploadPartImage(checkedImage3.file, parsed.data.stockCode)
       ).pathname;
     const part = await prisma.vehiclePart.update({
       where: { id: partId },
       data: {
         ...parsed.data,
         ...(uploadedPath ? { imagePath: uploadedPath } : {}),
+        ...(uploadedPath2 ? { imagePath2: uploadedPath2 } : {}),
+        ...(uploadedPath3 ? { imagePath3: uploadedPath3 } : {}),
       },
     });
     if (uploadedPath && current.imagePath !== uploadedPath)
       await removePartImage(current.imagePath);
+    if (uploadedPath2 && current.imagePath2 !== uploadedPath2)
+      await removePartImage(current.imagePath2);
+    if (uploadedPath3 && current.imagePath3 !== uploadedPath3)
+      await removePartImage(current.imagePath3);
     invalidatePart(partId);
     return NextResponse.json(serializeVehiclePart(part));
   } catch (error) {
     if (uploadedPath) await removePartImage(uploadedPath);
+    if (uploadedPath2) await removePartImage(uploadedPath2);
+    if (uploadedPath3) await removePartImage(uploadedPath3);
     const blobError = getBlobUploadError(error);
     if (blobError)
       return NextResponse.json({ error: blobError }, { status: 503 });
@@ -87,12 +117,14 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   const { vehicleId, partId } = await params;
   const part = await prisma.vehiclePart.findFirst({
     where: { id: partId, vehicleId },
-    select: { imagePath: true },
+    select: { imagePath: true, imagePath2: true, imagePath3: true },
   });
   if (!part)
     return NextResponse.json({ error: "Запчасть не найдена" }, { status: 404 });
   await prisma.vehiclePart.delete({ where: { id: partId } });
   await removePartImage(part.imagePath);
+  await removePartImage(part.imagePath2);
+  await removePartImage(part.imagePath3);
   invalidatePart(partId);
   return new NextResponse(null, { status: 204 });
 }

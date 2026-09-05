@@ -1,7 +1,7 @@
 import { get } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
-import { getCachedCatalogImagePath } from "@/lib/cached-data";
+import { getCachedCatalogImagePaths } from "@/lib/cached-data";
 
 type RouteContext = { params: Promise<{ materialId: string }> };
 const browserCache = "private, max-age=2592000, immutable";
@@ -11,7 +11,8 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!session?.user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { materialId } = await params;
-  const material = await getCachedCatalogImagePath(materialId);
+  const materials = await getCachedCatalogImagePaths();
+  const material = materials[materialId];
   const requestedSlot = Number(
     new URL(request.url).searchParams.get("slot") ?? "1",
   );

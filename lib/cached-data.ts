@@ -26,12 +26,12 @@ export function consumerCatalogCacheTag(warehouseCode: string) {
   return `consumer-catalog:${warehouseCode.toUpperCase()}`;
 }
 
-export function catalogImageCacheTag(materialId: string) {
-  return `catalog-image:${materialId}`;
+export function catalogImageCacheTag(_materialId?: string) {
+  return "catalog-images";
 }
 
-export function vehiclePartImageCacheTag(partId: string) {
-  return `vehicle-part-image:${partId}`;
+export function vehiclePartImageCacheTag(_partId?: string) {
+  return "vehicle-part-images";
 }
 
 export async function getCachedInventory(warehouseCode: string) {
@@ -141,24 +141,38 @@ export async function getCachedConsumerCatalog(warehouseCode: string) {
   return items.map(serializeCatalogMaterial);
 }
 
-export async function getCachedCatalogImagePath(materialId: string) {
+export async function getCachedCatalogImagePaths() {
   "use cache";
 
   cacheLife(inventoryCacheProfile);
-  cacheTag(catalogImageCacheTag(materialId));
-  return prisma.material.findUnique({
-    where: { id: materialId },
-    select: { imagePath: true, imagePath2: true, imagePath3: true },
+  cacheTag(catalogImageCacheTag());
+  const materials = await prisma.material.findMany({
+    where: {
+      OR: [
+        { imagePath: { not: null } },
+        { imagePath2: { not: null } },
+        { imagePath3: { not: null } },
+      ],
+    },
+    select: { id: true, imagePath: true, imagePath2: true, imagePath3: true },
   });
+  return Object.fromEntries(materials.map(({ id, ...paths }) => [id, paths]));
 }
 
-export async function getCachedVehiclePartImagePath(partId: string) {
+export async function getCachedVehiclePartImagePaths() {
   "use cache";
 
   cacheLife(inventoryCacheProfile);
-  cacheTag(vehiclePartImageCacheTag(partId));
-  return prisma.vehiclePart.findUnique({
-    where: { id: partId },
-    select: { imagePath: true },
+  cacheTag(vehiclePartImageCacheTag());
+  const parts = await prisma.vehiclePart.findMany({
+    where: {
+      OR: [
+        { imagePath: { not: null } },
+        { imagePath2: { not: null } },
+        { imagePath3: { not: null } },
+      ],
+    },
+    select: { id: true, imagePath: true, imagePath2: true, imagePath3: true },
   });
+  return Object.fromEntries(parts.map(({ id, ...paths }) => [id, paths]));
 }

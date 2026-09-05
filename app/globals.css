@@ -1039,6 +1039,23 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   .vehicle-photo-preview > img { min-height: 260px; }
 }
 
+/* K506 part gallery */
+.part-photo-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.part-photo-fields .part-image-upload { min-width: 0; padding: 11px; border: 1px dashed #cfdced; border-radius: 9px; background: #f9fbfe; }
+.photo-uploaded-status { display: flex; align-items: center; gap: 4px; color: #21845a !important; font-weight: 720 !important; }
+.photo-uploaded-status svg { width: 12px; height: 12px; stroke-width: 2.3; }
+.part-photo-count { position: absolute; z-index: 4; left: 6px; bottom: 6px; display: grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border: 1px solid #fff; border-radius: 10px; background: #2468d5; color: #fff; font-size: 9px; font-weight: 850; box-shadow: 0 2px 7px #1739632e; }
+.part-preview-gallery { display: flex; justify-content: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #e5eaf1; background: #f9fbfd; }
+.part-preview-gallery button { width: 66px; height: 48px; overflow: hidden; padding: 0; border: 1px solid #d5e0ed; border-radius: 8px; background: #fff; cursor: pointer; }
+.part-preview-gallery button.active { border-color: #2468d5; box-shadow: 0 0 0 2px #2468d51a; }
+.part-preview-gallery img { width: 100%; height: 100%; padding: 4px; object-fit: contain; background: #fff; }
+.dark .part-photo-fields .part-image-upload { border-color: var(--border); background: #101925; }
+
+@media (max-width: 700px) {
+  .part-photo-fields { grid-template-columns: 1fr; }
+  .part-preview-gallery button { width: 56px; height: 42px; }
+}
+
 @media (max-width: 700px) {
   .vehicle-details {
     padding-inline: 16px;
@@ -2380,4 +2397,63 @@ body:has(.part-preview-backdrop) {
     margin: 14px -18px -18px;
     padding: 11px 18px;
   }
+}
+
+/* High-contrast K506 category filters */
+.vehicle-details .part-filters {
+  gap: 8px;
+  padding: 7px;
+  border: 1px solid #d8e2ee;
+  border-radius: 12px;
+  background: #eef3f8;
+}
+.vehicle-details .part-filters .part-filter {
+  min-height: 50px;
+  padding: 9px 11px;
+  border: 1px solid #cbd7e5;
+  border-radius: 9px;
+  background: #fff;
+  color: #263c57;
+  font-size: 12px;
+  font-weight: 820;
+  box-shadow: 0 1px 2px #17304f0a;
+}
+.vehicle-details .part-filters .part-filter:hover {
+  border-color: #82a9dc;
+  background: #f7faff;
+  color: #1558b4;
+}
+.vehicle-details .part-filters .part-filter.active {
+  border-color: #1f61c7;
+  background: #2468d5;
+  color: #fff;
+  box-shadow: none;
+}
+.vehicle-details .part-filters .part-filter span {
+  flex: 0 0 auto;
+  background: #e9eef5;
+  color: #40556f;
+}
+.vehicle-details .part-filters .part-filter.active span {
+  background: #ffffff2b;
+  color: #fff;
+}
+.dark .vehicle-details .part-filters {
+  border-color: #29384b;
+  background: #0d1622;
+}
+.dark .vehicle-details .part-filters .part-filter {
+  border-color: #34465d;
+  background: #151f2c;
+  color: #d5dfeb;
+}
+.dark .vehicle-details .part-filters .part-filter.active {
+  border-color: #5d96e5;
+  background: #2868c7;
+  color: #fff;
+}
+
+@media (max-width: 700px) {
+  .vehicle-details .part-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 5px; }
+  .vehicle-details .part-filters .part-filter { min-height: 46px; }
 }

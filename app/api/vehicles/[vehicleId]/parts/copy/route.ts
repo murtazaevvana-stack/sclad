@@ -49,10 +49,20 @@ export async function POST(request: Request, { params }: RouteContext) {
     );
 
   let copiedImagePath: string | null = null;
+  let copiedImagePath2: string | null = null;
+  let copiedImagePath3: string | null = null;
   try {
     if (source.imagePath)
       copiedImagePath = (
         await copyPartImage(source.imagePath, source.stockCode)
+      ).pathname;
+    if (source.imagePath2)
+      copiedImagePath2 = (
+        await copyPartImage(source.imagePath2, source.stockCode)
+      ).pathname;
+    if (source.imagePath3)
+      copiedImagePath3 = (
+        await copyPartImage(source.imagePath3, source.stockCode)
       ).pathname;
     const copied = await prisma.vehiclePart.create({
       data: {
@@ -64,6 +74,8 @@ export async function POST(request: Request, { params }: RouteContext) {
         originalPartNumber: source.originalPartNumber,
         analogPartNumber: source.analogPartNumber,
         imagePath: copiedImagePath,
+        imagePath2: copiedImagePath2,
+        imagePath3: copiedImagePath3,
       },
     });
     revalidateTag(vehiclesCacheTag, { expire: 0 });
@@ -71,6 +83,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json(serializeVehiclePart(copied), { status: 201 });
   } catch (error) {
     if (copiedImagePath) await removePartImage(copiedImagePath);
+    if (copiedImagePath2) await removePartImage(copiedImagePath2);
+    if (copiedImagePath3) await removePartImage(copiedImagePath3);
     const blobError = getBlobUploadError(error);
     if (blobError)
       return NextResponse.json({ error: blobError }, { status: 503 });

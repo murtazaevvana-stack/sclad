@@ -42,6 +42,7 @@ type VehiclePart = {
   originalPartNumber: string | null;
   analogPartNumber: string | null;
   hasImage: boolean;
+  imageSlots: [boolean, boolean, boolean];
   updatedAt: string;
 };
 
@@ -102,6 +103,15 @@ function getVehicleImageFiles(vehicle: Vehicle) {
   );
 }
 
+function getPartImageSlots(part: VehiclePart) {
+  return part.imageSlots ?? [part.hasImage, false, false];
+}
+
+function getFirstPartImageSlot(part: VehiclePart) {
+  const index = getPartImageSlots(part).findIndex(Boolean);
+  return index < 0 ? 1 : index + 1;
+}
+
 function VehicleImage({
   vehicle,
   compact = false,
@@ -155,6 +165,7 @@ export function TransportCatalog() {
   const [partFormOpen, setPartFormOpen] = useState(false);
   const [editingPartId, setEditingPartId] = useState<string | null>(null);
   const [previewPartId, setPreviewPartId] = useState<string | null>(null);
+  const [previewPartSlot, setPreviewPartSlot] = useState(1);
   const [vehicleImagePreview, setVehicleImagePreview] = useState<string | null>(
     null,
   );
@@ -727,7 +738,11 @@ export function TransportCatalog() {
                     <button
                       type="button"
                       className={`part-thumbnail ${part.hasImage ? "has-image" : ""}`}
-                      onClick={() => part.hasImage && setPreviewPartId(part.id)}
+                      onClick={() => {
+                        if (!part.hasImage) return;
+                        setPreviewPartSlot(getFirstPartImageSlot(part));
+                        setPreviewPartId(part.id);
+                      }}
                       aria-label={
                         part.hasImage
                           ? `Открыть фото ${part.descriptionRu}`
@@ -738,7 +753,7 @@ export function TransportCatalog() {
                       {part.hasImage && (
                         <>
                           <img
-                            src={`/api/part-images/${part.id}?v=${encodeURIComponent(part.updatedAt)}`}
+                            src={`/api/part-images/${part.id}?slot=${getFirstPartImageSlot(part)}&v=${encodeURIComponent(part.updatedAt)}`}
                             alt={part.descriptionRu}
                             loading="lazy"
                             onError={(event) => {
@@ -746,6 +761,9 @@ export function TransportCatalog() {
                             }}
                           />
                           <Maximize2 className="part-zoom" />
+                          <span className="part-photo-count">
+                            {getPartImageSlots(part).filter(Boolean).length}
+                          </span>
                         </>
                       )}
                     </button>
@@ -857,9 +875,35 @@ export function TransportCatalog() {
               <X />
             </button>
             <img
-              src={`/api/part-images/${previewPart.id}?v=${encodeURIComponent(previewPart.updatedAt)}`}
+              src={`/api/part-images/${previewPart.id}?slot=${previewPartSlot}&v=${encodeURIComponent(previewPart.updatedAt)}`}
               alt={previewPart.descriptionRu}
             />
+            {getPartImageSlots(previewPart).filter(Boolean).length > 1 && (
+              <nav
+                className="part-preview-gallery"
+                aria-label="Фотографии запчасти"
+              >
+                {getPartImageSlots(previewPart).map(
+                  (available, index) =>
+                    available && (
+                      <button
+                        type="button"
+                        key={index}
+                        className={
+                          previewPartSlot === index + 1 ? "active" : ""
+                        }
+                        onClick={() => setPreviewPartSlot(index + 1)}
+                        aria-label={`Показать фото ${index + 1}`}
+                      >
+                        <img
+                          src={`/api/part-images/${previewPart.id}?slot=${index + 1}&v=${encodeURIComponent(previewPart.updatedAt)}`}
+                          alt={`${previewPart.descriptionRu}, фото ${index + 1}`}
+                        />
+                      </button>
+                    ),
+                )}
+              </nav>
+            )}
             <div>
               <code>{previewPart.stockCode}</code>
               <b>{previewPart.descriptionRu}</b>
@@ -1260,18 +1304,26 @@ export function TransportCatalog() {
                 <small>Подходящие дубликаты и замены</small>
               </label>
             </div>
-            <label className="part-image-upload">
-              <span>
-                <ImageIcon />
-                Фото запчасти · WebP
-              </span>
-              <input name="image" type="file" accept="image/webp,.webp" />
-              {editingPart?.hasImage && (
-                <small>
-                  Выберите новый файл, только если хотите заменить текущее фото.
-                </small>
-              )}
-            </label>
+            <div className="part-photo-fields">
+              {[1, 2, 3].map((slot) => (
+                <label className="part-image-upload" key={slot}>
+                  <span>
+                    <ImageIcon />
+                    Фото {slot} · WebP
+                  </span>
+                  <input
+                    name={slot === 1 ? "image" : `image${slot}`}
+                    type="file"
+                    accept="image/webp,.webp"
+                  />
+                  {editingPart && getPartImageSlots(editingPart)[slot - 1] && (
+                    <small className="photo-uploaded-status">
+                      <Check /> Фото загружено · новый файл заменит его
+                    </small>
+                  )}
+                </label>
+              ))}
+            </div>
             {error && (
               <p className="catalog-error" role="alert">
                 {error}

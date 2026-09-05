@@ -94,6 +94,8 @@ export function serializeVehicle(vehicle: {
     originalPartNumber: string | null;
     analogPartNumber: string | null;
     imagePath: string | null;
+    imagePath2: string | null;
+    imagePath3: string | null;
     createdAt: Date;
     updatedAt: Date;
   }>;

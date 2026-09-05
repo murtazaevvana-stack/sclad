@@ -59,7 +59,15 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   const { vehicleId } = await params;
   const vehicle = await prisma.vehicle.findUnique({
     where: { id: vehicleId },
-    select: { parts: { select: { id: true, imagePath: true } } },
+    select: {
+      parts: {
+        select: {
+          imagePath: true,
+          imagePath2: true,
+          imagePath3: true,
+        },
+      },
+    },
   });
   if (!vehicle) {
     return NextResponse.json(
@@ -70,12 +78,14 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
 
   await prisma.vehicle.delete({ where: { id: vehicleId } });
   await Promise.all(
-    vehicle.parts.map((part) => removePartImage(part.imagePath)),
+    vehicle.parts.flatMap((part) =>
+      [part.imagePath, part.imagePath2, part.imagePath3].map((path) =>
+        removePartImage(path),
+      ),
+    ),
   );
 
   revalidateTag(vehiclesCacheTag, { expire: 0 });
-  for (const part of vehicle.parts) {
-    revalidateTag(vehiclePartImageCacheTag(part.id), { expire: 0 });
-  }
+  revalidateTag(vehiclePartImageCacheTag(), { expire: 0 });
   return new NextResponse(null, { status: 204 });
 }
