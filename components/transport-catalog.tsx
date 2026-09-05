@@ -25,10 +25,16 @@ type PartCategory =
   | "LIGHTS"
   | "BATTERIES"
   | "ALTERNATORS"
+  | "AIR_CONDITIONING"
+  | "BRAKES"
+  | "STEERING"
   | "SUSPENSION"
   | "SHOCKS_STRUTS"
   | "TIRES_WHEELS"
   | "ENGINE"
+  | "CLUTCH_TRANSMISSION"
+  | "BELTS_PULLEYS"
+  | "BODY_GLASS"
   | "CONSUMABLES"
   | "OTHER";
 type PartCategoryFilter = "ALL" | PartCategory;
@@ -79,10 +85,16 @@ const partCategoryOptions: { value: PartCategory; label: string }[] = [
   { value: "LIGHTS", label: "Лампы" },
   { value: "BATTERIES", label: "Аккумуляторы" },
   { value: "ALTERNATORS", label: "Генераторы" },
+  { value: "AIR_CONDITIONING", label: "Кондиционер" },
+  { value: "BRAKES", label: "Тормозная система" },
+  { value: "STEERING", label: "Рулевое управление" },
   { value: "SUSPENSION", label: "Подвеска" },
   { value: "SHOCKS_STRUTS", label: "Амортизаторы и стойки" },
   { value: "TIRES_WHEELS", label: "Шины и диски" },
   { value: "ENGINE", label: "Двигатель" },
+  { value: "CLUTCH_TRANSMISSION", label: "Сцепление и трансмиссия" },
+  { value: "BELTS_PULLEYS", label: "Ремни и ролики" },
+  { value: "BODY_GLASS", label: "Кузов, двери и стекла" },
   { value: "CONSUMABLES", label: "Расходники" },
   { value: "OTHER", label: "Другое" },
 ];

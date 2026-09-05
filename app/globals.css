@@ -2457,3 +2457,58 @@ body:has(.part-preview-backdrop) {
   .vehicle-details .part-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 5px; }
   .vehicle-details .part-filters .part-filter { min-height: 46px; }
 }
+
+/* Mobile K506 actions: keep controls inside each part card. */
+@media (max-width: 700px) {
+  .vehicle-details .part-row {
+    grid-template-columns: 66px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    overflow: hidden;
+  }
+  .vehicle-details .part-thumbnail {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .vehicle-details .part-code {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .vehicle-details .part-description {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .vehicle-details .part-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 7px 10px;
+    border-top: 1px solid #e1e8f1;
+    border-left: 0;
+    background: #f8fafc;
+  }
+  .vehicle-details .part-actions button,
+  .vehicle-details .part-actions .part-copy-to-vehicle,
+  .vehicle-details .part-actions .part-edit,
+  .vehicle-details .part-actions .part-delete {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    flex: 0 0 38px;
+    border-radius: 9px;
+    background: #fff;
+  }
+  .vehicle-details .part-actions svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dark .vehicle-details .part-actions {
+    border-top-color: var(--border);
+    background: #0f1824;
+  }
+}
