@@ -948,13 +948,19 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   padding: 10px;
 }
 .vehicle-details .part-code {
-  padding: 17px 31px 15px 16px;
+  padding: 17px 14px 15px 16px;
   border-right-color: #d8e4f3;
   background: linear-gradient(145deg, #f4f8fe 0%, #edf4fd 100%);
 }
 .vehicle-details .part-code code {
   margin-top: 11px;
-  font-size: 16px;
+  overflow: visible;
+  font-size: 15px;
+  letter-spacing: 0;
+  overflow-wrap: normal;
+  text-overflow: clip;
+  white-space: nowrap;
+  word-break: normal;
 }
 .vehicle-details .part-description {
   padding: 15px 16px;
@@ -1296,7 +1302,7 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 
 /* Keep the wider K506 rows after legacy responsive rules. */
 .vehicle-details .part-row {
-  grid-template-columns: 92px minmax(175px, .55fr) minmax(250px, 1fr) 42px;
+  grid-template-columns: 92px 188px minmax(250px, 1fr) 42px;
   gap: 0;
   min-height: 108px;
 }
@@ -1307,7 +1313,7 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 
 @media (max-width: 900px) {
   .vehicle-details .part-row {
-    grid-template-columns: 78px minmax(150px, .65fr) minmax(0, 1fr) 38px;
+    grid-template-columns: 78px 180px minmax(0, 1fr) 38px;
   }
   .vehicle-details .part-thumbnail {
     width: 78px;
@@ -2483,6 +2489,7 @@ body:has(.part-preview-backdrop) {
     grid-column: 1 / -1;
     grid-row: 3;
     display: flex;
+    flex-direction: row;
     min-height: 52px;
     align-items: center;
     justify-content: flex-end;
