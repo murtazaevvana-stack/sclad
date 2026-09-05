@@ -86,6 +86,8 @@ type BatchWithMaterial = {
     descriptionEn: string | null;
     unit: Unit;
     imagePath: string | null;
+    imagePath2: string | null;
+    imagePath3: string | null;
     updatedAt: Date;
     category: { nameRu: string } | null;
   };
@@ -104,7 +106,16 @@ export function serializeInventoryBatch(record: BatchWithMaterial) {
     unit: record.material.unit,
     expiry: record.expiryDate.toISOString().slice(0, 10),
     batch: record.batch,
-    hasImage: Boolean(record.material.imagePath),
+    hasImage: Boolean(
+      record.material.imagePath ||
+      record.material.imagePath2 ||
+      record.material.imagePath3,
+    ),
+    imageSlots: [
+      Boolean(record.material.imagePath),
+      Boolean(record.material.imagePath2),
+      Boolean(record.material.imagePath3),
+    ] as [boolean, boolean, boolean],
     updatedAt: record.material.updatedAt.toISOString(),
   };
 }

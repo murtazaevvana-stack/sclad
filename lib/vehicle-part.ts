@@ -16,6 +16,17 @@ export function parseVehiclePartInput(form: FormData) {
     : null;
   const descriptionRu = text(form, "descriptionRu");
   const descriptionEn = text(form, "descriptionEn") || null;
+  const originalPartNumber =
+    text(form, "originalPartNumber").toUpperCase() || null;
+  const analogPartNumber = text(form, "analogPartNumber").toUpperCase() || null;
+  if (
+    (originalPartNumber && originalPartNumber.length > 300) ||
+    (analogPartNumber && analogPartNumber.length > 300)
+  )
+    return {
+      ok: false as const,
+      error: "Номера OEM и аналогов не должны превышать 300 символов",
+    };
   if (!stockCode || !category || !descriptionRu)
     return {
       ok: false as const,
@@ -23,7 +34,14 @@ export function parseVehiclePartInput(form: FormData) {
     };
   return {
     ok: true as const,
-    data: { stockCode, category, descriptionRu, descriptionEn },
+    data: {
+      stockCode,
+      category,
+      descriptionRu,
+      descriptionEn,
+      originalPartNumber,
+      analogPartNumber,
+    },
   };
 }
 
@@ -33,6 +51,8 @@ export function serializeVehiclePart(part: {
   category: VehiclePartCategory;
   descriptionRu: string;
   descriptionEn: string | null;
+  originalPartNumber: string | null;
+  analogPartNumber: string | null;
   imagePath: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -43,6 +63,8 @@ export function serializeVehiclePart(part: {
     category: part.category,
     descriptionRu: part.descriptionRu,
     descriptionEn: part.descriptionEn,
+    originalPartNumber: part.originalPartNumber,
+    analogPartNumber: part.analogPartNumber,
     hasImage: Boolean(part.imagePath),
     createdAt: part.createdAt.toISOString(),
     updatedAt: part.updatedAt.toISOString(),

@@ -1004,6 +1004,41 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   }
 }
 
+/* Lightweight three-photo galleries and explicit vehicle part numbers */
+.inventory-photo-fields,
+.vehicle-photo-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.inventory-photo-fields .inventory-image-upload { min-width: 0; }
+.inventory-photo-hint { display: block; margin: -5px 0 4px; color: #7b899c; font-size: 10px; line-height: 1.45; }
+.inventory-gallery .inventory-detail-image { margin-bottom: 8px; }
+.inventory-gallery-thumbs,
+.vehicle-gallery-thumbs { display: flex; gap: 8px; margin-bottom: 20px; }
+.inventory-gallery-thumbs > button,
+.vehicle-gallery-thumbs > button { display: grid; width: 64px; height: 48px; place-items: center; overflow: hidden; border: 1px solid #d8e3f0; border-radius: 8px; background: #fff; cursor: zoom-in; }
+.inventory-gallery-thumbs .inventory-material-image,
+.vehicle-gallery-thumbs img { width: 100%; height: 100%; border: 0; object-fit: contain; background: #fff; }
+.vehicle-detail-hero .vehicle-image.has-gallery { cursor: zoom-in; }
+.vehicle-gallery-thumbs { position: absolute; z-index: 4; right: 18px; bottom: 12px; margin: 0; }
+.vehicle-gallery-thumbs > button { width: 66px; height: 46px; border-color: #bfcde0; box-shadow: 0 3px 10px #172b4814; }
+.vehicle-photo-fields { margin-top: 2px; }
+.vehicle-photo-preview > img { min-height: 420px; }
+.part-number-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; }
+.part-number-meta > span { display: inline-flex; align-items: baseline; gap: 5px; color: #42566f; font-family: "Cascadia Code", Consolas, monospace; font-size: 9px; font-weight: 750; overflow-wrap: anywhere; }
+.part-number-meta > span > b { color: #2870d2; font-family: inherit; font-size: 7px; letter-spacing: .08em; }
+.vehicle-details .part-description .part-number-meta b { color: #2870d2; font-family: inherit; font-size: 7px; line-height: 1; }
+.part-number-fields small { color: #7c899b; font-size: 9px; }
+.dark .inventory-gallery-thumbs > button,
+.dark .vehicle-gallery-thumbs > button { border-color: var(--border); }
+.dark .part-number-meta > span { color: #aebbd0; }
+
+@media (max-width: 700px) {
+  .inventory-photo-fields,
+  .vehicle-photo-fields,
+  .part-number-fields { grid-template-columns: 1fr; }
+  .vehicle-gallery-thumbs { right: 10px; bottom: 8px; }
+  .vehicle-gallery-thumbs > button { width: 52px; height: 38px; }
+  .vehicle-photo-preview > img { min-height: 260px; }
+}
+
 @media (max-width: 700px) {
   .vehicle-details {
     padding-inline: 16px;

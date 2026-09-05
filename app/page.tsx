@@ -49,6 +49,7 @@ type Material = {
   expiry: string;
   batch: string;
   hasImage: boolean;
+  imageSlots: [boolean, boolean, boolean];
   updatedAt: string;
 };
 type Transport = {
@@ -89,13 +90,28 @@ async function readError(response: Response) {
   return payload?.error ?? "Произошла ошибка";
 }
 
-function InventoryMaterialImage({ material }: { material: Material }) {
+function getMaterialImageSlots(material: Material) {
+  return material.imageSlots ?? [material.hasImage, false, false];
+}
+
+function getFirstMaterialImageSlot(material: Material) {
+  const index = getMaterialImageSlots(material).findIndex(Boolean);
+  return index < 0 ? 1 : index + 1;
+}
+
+function InventoryMaterialImage({
+  material,
+  slot = getFirstMaterialImageSlot(material),
+}: {
+  material: Material;
+  slot?: number;
+}) {
   return (
     <span className="inventory-material-image">
       <ImageIcon />
-      {material.hasImage && (
+      {getMaterialImageSlots(material)[slot - 1] && (
         <img
-          src={`/api/catalog-images/${material.materialId}?v=${encodeURIComponent(material.updatedAt)}`}
+          src={`/api/catalog-images/${material.materialId}?slot=${slot}&v=${encodeURIComponent(material.updatedAt)}`}
           alt={material.name}
           loading="lazy"
         />
@@ -117,7 +133,9 @@ export default function Home() {
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [materialImagePreview, setMaterialImagePreview] = useState(false);
+  const [materialImagePreview, setMaterialImagePreview] = useState<
+    number | null
+  >(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const loadedWarehouses = useRef(new Set<StorageSection>());
   const warehouseRequests = useRef(
@@ -361,7 +379,7 @@ export default function Home() {
   function closeDetails() {
     setSelected(null);
     setEditing(false);
-    setMaterialImagePreview(false);
+    setMaterialImagePreview(null);
   }
   return (
     <div className={dark ? "dark" : ""}>
@@ -968,18 +986,24 @@ export default function Home() {
                       placeholder="Необязательно"
                     />
                   </label>
-                  <label className="inventory-image-upload">
-                    <span>
-                      <ImageIcon />
-                      Фото материала · WebP
-                    </span>
-                    <input name="image" type="file" accept="image/webp,.webp" />
-                    {selected.hasImage && (
-                      <small>
-                        Выберите файл только для замены текущего фото.
-                      </small>
-                    )}
-                  </label>
+                  <div className="inventory-photo-fields">
+                    {[1, 2, 3].map((slot) => (
+                      <label className="inventory-image-upload" key={slot}>
+                        <span>
+                          <ImageIcon />
+                          Фото {slot} · WebP
+                        </span>
+                        <input
+                          name={slot === 1 ? "image" : `image${slot}`}
+                          type="file"
+                          accept="image/webp,.webp"
+                        />
+                        {getMaterialImageSlots(selected)[slot - 1] && (
+                          <small>Загружено. Новый файл заменит это фото.</small>
+                        )}
+                      </label>
+                    ))}
+                  </div>
                   <div className="form-row">
                     <label>
                       Stock Code
@@ -1068,20 +1092,48 @@ export default function Home() {
               ) : (
                 <>
                   {"batch" in selected && (
-                    <button
-                      type="button"
-                      className={`inventory-detail-image ${selected.hasImage ? "has-image" : ""}`}
-                      onClick={() =>
-                        selected.hasImage && setMaterialImagePreview(true)
-                      }
-                    >
-                      <InventoryMaterialImage material={selected} />
-                      <span>
-                        {selected.hasImage
-                          ? "Нажмите, чтобы открыть крупно"
-                          : "Фото материала не добавлено"}
-                      </span>
-                    </button>
+                    <div className="inventory-gallery">
+                      <button
+                        type="button"
+                        className={`inventory-detail-image ${selected.hasImage ? "has-image" : ""}`}
+                        onClick={() =>
+                          selected.hasImage &&
+                          setMaterialImagePreview(
+                            getFirstMaterialImageSlot(selected),
+                          )
+                        }
+                      >
+                        <InventoryMaterialImage material={selected} />
+                        <span>
+                          {selected.hasImage
+                            ? `${getMaterialImageSlots(selected).filter(Boolean).length} фото · открыть галерею`
+                            : "Фото материала не добавлено"}
+                        </span>
+                      </button>
+                      {getMaterialImageSlots(selected).filter(Boolean).length >
+                        1 && (
+                        <div className="inventory-gallery-thumbs">
+                          {getMaterialImageSlots(selected).map(
+                            (available, index) =>
+                              available && (
+                                <button
+                                  type="button"
+                                  key={index}
+                                  onClick={() =>
+                                    setMaterialImagePreview(index + 1)
+                                  }
+                                  aria-label={`Открыть фото ${index + 1}`}
+                                >
+                                  <InventoryMaterialImage
+                                    material={selected}
+                                    slot={index + 1}
+                                  />
+                                </button>
+                              ),
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                   <span className="eyebrow">ПОДРОБНОСТИ BATCH</span>
                   <h2>
@@ -1183,13 +1235,13 @@ export default function Home() {
             </aside>
           </div>
         )}
-        {materialImagePreview &&
+        {materialImagePreview !== null &&
           selected &&
           "batch" in selected &&
-          selected.hasImage && (
+          getMaterialImageSlots(selected)[materialImagePreview - 1] && (
             <div
               className="part-preview-backdrop"
-              onClick={() => setMaterialImagePreview(false)}
+              onClick={() => setMaterialImagePreview(null)}
             >
               <div
                 className="part-preview"
@@ -1197,12 +1249,12 @@ export default function Home() {
               >
                 <button
                   className="icon-btn close"
-                  onClick={() => setMaterialImagePreview(false)}
+                  onClick={() => setMaterialImagePreview(null)}
                 >
                   <X />
                 </button>
                 <img
-                  src={`/api/catalog-images/${selected.materialId}?v=${encodeURIComponent(selected.updatedAt)}`}
+                  src={`/api/catalog-images/${selected.materialId}?slot=${materialImagePreview}&v=${encodeURIComponent(selected.updatedAt)}`}
                   alt={selected.name}
                 />
                 <div>
@@ -1272,17 +1324,25 @@ export default function Home() {
                   />
                 </label>
               </div>
-              <label className="inventory-image-upload">
-                <span>
-                  <ImageIcon />
-                  Фото материала · WebP
-                </span>
-                <input name="image" type="file" accept="image/webp,.webp" />
-                <small>
-                  Необязательно. Одно фото используется для всех партий этого
-                  Stock Code.
-                </small>
-              </label>
+              <div className="inventory-photo-fields">
+                {[1, 2, 3].map((slot) => (
+                  <label className="inventory-image-upload" key={slot}>
+                    <span>
+                      <ImageIcon />
+                      Фото {slot} · WebP
+                    </span>
+                    <input
+                      name={slot === 1 ? "image" : `image${slot}`}
+                      type="file"
+                      accept="image/webp,.webp"
+                    />
+                  </label>
+                ))}
+              </div>
+              <small className="inventory-photo-hint">
+                Необязательно. До трёх фото используются для всех Batch этого
+                Stock Code.
+              </small>
 
               <div className="form-section-label second">
                 <b>2. ПОСТАВКА · BATCH</b>

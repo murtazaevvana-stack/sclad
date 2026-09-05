@@ -38,11 +38,23 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   const input = parsed.data;
   const imageValue = form.get("image");
+  const imageValue2 = form.get("image2");
+  const imageValue3 = form.get("image3");
   const checkedImage = await validateCatalogImage(
     imageValue instanceof File ? imageValue : null,
   );
+  const checkedImage2 = await validateCatalogImage(
+    imageValue2 instanceof File ? imageValue2 : null,
+  );
+  const checkedImage3 = await validateCatalogImage(
+    imageValue3 instanceof File ? imageValue3 : null,
+  );
   if (!checkedImage.ok)
     return NextResponse.json({ error: checkedImage.error }, { status: 400 });
+  if (!checkedImage2.ok)
+    return NextResponse.json({ error: checkedImage2.error }, { status: 400 });
+  if (!checkedImage3.ok)
+    return NextResponse.json({ error: checkedImage3.error }, { status: 400 });
 
   const existing = await prisma.inventoryBatch.findFirst({
     where: {
@@ -55,10 +67,18 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (!existing)
     return NextResponse.json({ error: "Batch не найден" }, { status: 404 });
   let uploadedPath: string | null = null;
+  let uploadedPath2: string | null = null;
+  let uploadedPath3: string | null = null;
 
   try {
     if (checkedImage.file)
       uploadedPath = (await uploadCatalogImage(checkedImage.file, input.code))
+        .pathname;
+    if (checkedImage2.file)
+      uploadedPath2 = (await uploadCatalogImage(checkedImage2.file, input.code))
+        .pathname;
+    if (checkedImage3.file)
+      uploadedPath3 = (await uploadCatalogImage(checkedImage3.file, input.code))
         .pathname;
     const updated = await prisma.$transaction(async (tx) => {
       const category = await tx.materialCategory.upsert({
@@ -75,6 +95,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
           unit: input.unit,
           categoryId: category.id,
           ...(uploadedPath ? { imagePath: uploadedPath } : {}),
+          ...(uploadedPath2 ? { imagePath2: uploadedPath2 } : {}),
+          ...(uploadedPath3 ? { imagePath3: uploadedPath3 } : {}),
         },
       });
 
@@ -111,6 +133,18 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     ) {
       await removeCatalogImage(existing.material.imagePath);
     }
+    if (
+      uploadedPath2 &&
+      existing.material.imagePath2 &&
+      existing.material.imagePath2 !== uploadedPath2
+    )
+      await removeCatalogImage(existing.material.imagePath2);
+    if (
+      uploadedPath3 &&
+      existing.material.imagePath3 &&
+      existing.material.imagePath3 !== uploadedPath3
+    )
+      await removeCatalogImage(existing.material.imagePath3);
     for (const code of storageWarehouseCodes)
       revalidateTag(inventoryCacheTag(code), { expire: 0 });
     for (const code of consumerWarehouseCodes)
@@ -119,6 +153,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
     return NextResponse.json(serializeInventoryBatch(updated));
   } catch (error) {
     if (uploadedPath) await removeCatalogImage(uploadedPath);
+    if (uploadedPath2) await removeCatalogImage(uploadedPath2);
+    if (uploadedPath3) await removeCatalogImage(uploadedPath3);
     const blobError = getBlobUploadError(error);
     if (blobError)
       return NextResponse.json({ error: blobError }, { status: 503 });

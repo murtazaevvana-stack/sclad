@@ -61,6 +61,8 @@ export async function POST(request: Request, { params }: RouteContext) {
         category: source.category,
         descriptionRu: source.descriptionRu,
         descriptionEn: source.descriptionEn,
+        originalPartNumber: source.originalPartNumber,
+        analogPartNumber: source.analogPartNumber,
         imagePath: copiedImagePath,
       },
     });

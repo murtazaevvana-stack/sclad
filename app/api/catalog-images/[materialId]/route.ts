@@ -12,9 +12,19 @@ export async function GET(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { materialId } = await params;
   const material = await getCachedCatalogImagePath(materialId);
-  if (!material?.imagePath)
+  const requestedSlot = Number(
+    new URL(request.url).searchParams.get("slot") ?? "1",
+  );
+  const slot = requestedSlot === 2 || requestedSlot === 3 ? requestedSlot : 1;
+  const imagePath =
+    slot === 2
+      ? material?.imagePath2
+      : slot === 3
+        ? material?.imagePath3
+        : material?.imagePath;
+  if (!imagePath)
     return NextResponse.json({ error: "Фото не найдено" }, { status: 404 });
-  const result = await get(material.imagePath, {
+  const result = await get(imagePath, {
     access: "private",
     ifNoneMatch: request.headers.get("if-none-match") ?? undefined,
   });

@@ -91,6 +91,8 @@ model Material {
   descriptionEn String?  @db.VarChar(300)
   unit          Unit
   imagePath     String?  @db.VarChar(600)
+  imagePath2    String?  @db.VarChar(600)
+  imagePath3    String?  @db.VarChar(600)
   categoryId    String?  @db.Uuid
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now()) @db.Timestamptz(3)
@@ -195,6 +197,8 @@ model Vehicle {
   fuelType     FuelType?
   engine       String?       @db.VarChar(120)
   imageFile    String?       @db.VarChar(180)
+  imageFile2   String?       @db.VarChar(180)
+  imageFile3   String?       @db.VarChar(180)
   notes        String?       @db.VarChar(500)
   createdAt    DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
@@ -205,16 +209,18 @@ model Vehicle {
 }
 
 model VehiclePart {
-  id            String              @id @default(uuid()) @db.Uuid
-  vehicleId     String              @db.Uuid
-  stockCode     String              @db.VarChar(80)
-  category      VehiclePartCategory @default(OTHER)
-  descriptionRu String              @db.VarChar(300)
-  descriptionEn String?             @db.VarChar(300)
-  imagePath     String?             @db.VarChar(600)
-  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime            @updatedAt @db.Timestamptz(3)
-  vehicle       Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  id                 String              @id @default(uuid()) @db.Uuid
+  vehicleId          String              @db.Uuid
+  stockCode          String              @db.VarChar(80)
+  category           VehiclePartCategory @default(OTHER)
+  descriptionRu      String              @db.VarChar(300)
+  descriptionEn      String?             @db.VarChar(300)
+  originalPartNumber String?             @db.VarChar(300)
+  analogPartNumber   String?             @db.VarChar(300)
+  imagePath          String?             @db.VarChar(600)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
+  vehicle            Vehicle             @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@unique([vehicleId, stockCode])
   @@index([vehicleId, category])

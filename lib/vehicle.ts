@@ -19,6 +19,8 @@ export function parseVehicleInput(value: unknown) {
   const vinOrChassis = optionalText(body.vinOrChassis)?.toUpperCase() ?? null;
   const engine = optionalText(body.engine);
   const imageFile = optionalText(body.imageFile);
+  const imageFile2 = optionalText(body.imageFile2);
+  const imageFile3 = optionalText(body.imageFile3);
   const notes = optionalText(body.notes);
   const year = body.year === "" || body.year == null ? null : Number(body.year);
   const fuelType =
@@ -35,13 +37,15 @@ export function parseVehicleInput(value: unknown) {
   ) {
     return { ok: false as const, error: "Проверьте год выпуска" };
   }
-  const unsafeImageName =
-    imageFile &&
-    (imageFile.length > 180 ||
-      !imageFile.toLowerCase().endsWith(".webp") ||
-      imageFile.includes("/") ||
-      imageFile.includes("\\") ||
-      imageFile === ".webp");
+  const unsafeImageName = [imageFile, imageFile2, imageFile3].some(
+    (fileName) =>
+      fileName &&
+      (fileName.length > 180 ||
+        !fileName.toLowerCase().endsWith(".webp") ||
+        fileName.includes("/") ||
+        fileName.includes("\\") ||
+        fileName === ".webp"),
+  );
   if (unsafeImageName) {
     return {
       ok: false as const,
@@ -60,6 +64,8 @@ export function parseVehicleInput(value: unknown) {
       fuelType,
       engine,
       imageFile,
+      imageFile2,
+      imageFile3,
       notes,
     },
   };
@@ -74,6 +80,8 @@ export function serializeVehicle(vehicle: {
   fuelType: FuelType | null;
   engine: string | null;
   imageFile: string | null;
+  imageFile2: string | null;
+  imageFile3: string | null;
   notes: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -83,6 +91,8 @@ export function serializeVehicle(vehicle: {
     category: VehiclePartCategory;
     descriptionRu: string;
     descriptionEn: string | null;
+    originalPartNumber: string | null;
+    analogPartNumber: string | null;
     imagePath: string | null;
     createdAt: Date;
     updatedAt: Date;
@@ -97,6 +107,8 @@ export function serializeVehicle(vehicle: {
     fuelType: vehicle.fuelType,
     engine: vehicle.engine,
     imageFile: vehicle.imageFile,
+    imageFile2: vehicle.imageFile2,
+    imageFile3: vehicle.imageFile3,
     notes: vehicle.notes,
     createdAt: vehicle.createdAt.toISOString(),
     updatedAt: vehicle.updatedAt.toISOString(),

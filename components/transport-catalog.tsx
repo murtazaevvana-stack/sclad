@@ -39,6 +39,8 @@ type VehiclePart = {
   category: PartCategory;
   descriptionRu: string;
   descriptionEn: string | null;
+  originalPartNumber: string | null;
+  analogPartNumber: string | null;
   hasImage: boolean;
   updatedAt: string;
 };
@@ -52,6 +54,8 @@ type Vehicle = {
   fuelType: FuelType | null;
   engine: string | null;
   imageFile: string | null;
+  imageFile2: string | null;
+  imageFile3: string | null;
   notes: string | null;
   updatedAt: string;
   parts: VehiclePart[];
@@ -92,25 +96,39 @@ async function readError(response: Response) {
   return payload?.error ?? "Произошла ошибка";
 }
 
+function getVehicleImageFiles(vehicle: Vehicle) {
+  return [vehicle.imageFile, vehicle.imageFile2, vehicle.imageFile3].filter(
+    (fileName): fileName is string => Boolean(fileName),
+  );
+}
+
 function VehicleImage({
   vehicle,
   compact = false,
+  imageFile = getVehicleImageFiles(vehicle)[0] ?? null,
+  onOpen,
 }: {
   vehicle: Vehicle;
   compact?: boolean;
+  imageFile?: string | null;
+  onOpen?: () => void;
 }) {
   return (
     <div
-      className={
-        compact ? "vehicle-image vehicle-image-compact" : "vehicle-image"
-      }
+      className={`${compact ? "vehicle-image vehicle-image-compact" : "vehicle-image"}${onOpen ? " has-gallery" : ""}`}
+      onClick={onOpen}
+      role={onOpen ? "button" : undefined}
+      tabIndex={onOpen ? 0 : undefined}
+      onKeyDown={(event) => {
+        if (onOpen && (event.key === "Enter" || event.key === " ")) onOpen();
+      }}
     >
       <span className="vehicle-image-placeholder">
         <CarFront />
       </span>
-      {vehicle.imageFile && (
+      {imageFile && (
         <img
-          src={`/vehicles/${encodeURIComponent(vehicle.imageFile)}?v=${encodeURIComponent(vehicle.updatedAt)}`}
+          src={`/vehicles/${encodeURIComponent(imageFile)}?v=${encodeURIComponent(vehicle.updatedAt)}`}
           alt={vehicle.model}
           loading="lazy"
           onError={(event) => {
@@ -137,6 +155,9 @@ export function TransportCatalog() {
   const [partFormOpen, setPartFormOpen] = useState(false);
   const [editingPartId, setEditingPartId] = useState<string | null>(null);
   const [previewPartId, setPreviewPartId] = useState<string | null>(null);
+  const [vehicleImagePreview, setVehicleImagePreview] = useState<string | null>(
+    null,
+  );
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
   const [partTemplateId, setPartTemplateId] = useState("");
@@ -187,6 +208,10 @@ export function TransportCatalog() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    setVehicleImagePreview(null);
+  }, [selectedId]);
 
   function updateVehicles(updater: (current: Vehicle[]) => Vehicle[]) {
     setVehicles((current) => {
@@ -250,6 +275,8 @@ export function TransportCatalog() {
           part.stockCode,
           part.descriptionRu,
           part.descriptionEn,
+          part.originalPartNumber,
+          part.analogPartNumber,
         ]),
       ].some((value) => value?.toLowerCase().includes(needle)),
     );
@@ -566,8 +593,37 @@ export function TransportCatalog() {
               <X />
             </button>
             <div className="vehicle-detail-hero">
-              <VehicleImage vehicle={selected} compact />
+              <VehicleImage
+                vehicle={selected}
+                compact
+                onOpen={
+                  getVehicleImageFiles(selected).length
+                    ? () =>
+                        setVehicleImagePreview(
+                          getVehicleImageFiles(selected)[0],
+                        )
+                    : undefined
+                }
+              />
               <span>{selected.plateNumber ?? "Без госномера"}</span>
+              {getVehicleImageFiles(selected).length > 1 && (
+                <div className="vehicle-gallery-thumbs">
+                  {getVehicleImageFiles(selected).map((fileName, index) => (
+                    <button
+                      type="button"
+                      key={fileName}
+                      onClick={() => setVehicleImagePreview(fileName)}
+                      aria-label={`Открыть фото автомобиля ${index + 1}`}
+                    >
+                      <img
+                        src={`/vehicles/${encodeURIComponent(fileName)}?v=${encodeURIComponent(selected.updatedAt)}`}
+                        alt={`${selected.model}, фото ${index + 1}`}
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="vehicle-detail-title">
               <div>
@@ -718,6 +774,22 @@ export function TransportCatalog() {
                         {part.descriptionEn ||
                           "English description not provided"}
                       </small>
+                      {(part.originalPartNumber || part.analogPartNumber) && (
+                        <span className="part-number-meta">
+                          {part.originalPartNumber && (
+                            <span>
+                              <b>OEM</b>
+                              {part.originalPartNumber}
+                            </span>
+                          )}
+                          {part.analogPartNumber && (
+                            <span>
+                              <b>АНАЛОГИ</b>
+                              {part.analogPartNumber}
+                            </span>
+                          )}
+                        </span>
+                      )}
                     </div>
                     <div className="part-actions">
                       <button
@@ -791,6 +863,33 @@ export function TransportCatalog() {
             <div>
               <code>{previewPart.stockCode}</code>
               <b>{previewPart.descriptionRu}</b>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {vehicleImagePreview && selected && (
+        <div
+          className="part-preview-backdrop"
+          onClick={() => setVehicleImagePreview(null)}
+        >
+          <div
+            className="part-preview vehicle-photo-preview"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              className="icon-btn close"
+              onClick={() => setVehicleImagePreview(null)}
+            >
+              <X />
+            </button>
+            <img
+              src={`/vehicles/${encodeURIComponent(vehicleImagePreview)}?v=${encodeURIComponent(selected.updatedAt)}`}
+              alt={selected.model}
+            />
+            <div>
+              <code>{selected.plateNumber ?? "БЕЗ ГОСНОМЕРА"}</code>
+              <b>{selected.model}</b>
             </div>
           </div>
         </div>
@@ -978,16 +1077,28 @@ export function TransportCatalog() {
                 />
               </label>
             </div>
-            <label>
-              Файл фотографии · WebP
-              <input
-                name="imageFile"
-                placeholder="toyota-hiace.webp"
-                defaultValue={
-                  vehicleFormMode === "edit" ? (selected?.imageFile ?? "") : ""
-                }
-              />
-            </label>
+            <div className="vehicle-photo-fields">
+              {(["imageFile", "imageFile2", "imageFile3"] as const).map(
+                (fieldName, index) => (
+                  <label key={fieldName}>
+                    Фото {index + 1} · WebP
+                    <input
+                      name={fieldName}
+                      placeholder={
+                        index === 0
+                          ? "toyota-hiace.webp"
+                          : `toyota-hiace-${index + 1}.webp`
+                      }
+                      defaultValue={
+                        vehicleFormMode === "edit"
+                          ? (selected?.[fieldName] ?? "")
+                          : ""
+                      }
+                    />
+                  </label>
+                ),
+              )}
+            </div>
             <label>
               Заметка
               <input
@@ -1121,6 +1232,34 @@ export function TransportCatalog() {
                 }
               />
             </label>
+            <div className="form-row part-number-fields">
+              <label>
+                Оригинальный номер · OEM
+                <input
+                  name="originalPartNumber"
+                  placeholder="90981-13075"
+                  defaultValue={
+                    editingPart?.originalPartNumber ??
+                    partTemplate?.originalPartNumber ??
+                    ""
+                  }
+                />
+                <small>Можно указать несколько номеров через запятую</small>
+              </label>
+              <label>
+                Номера аналогов
+                <input
+                  name="analogPartNumber"
+                  placeholder="W5W-12V, 2825"
+                  defaultValue={
+                    editingPart?.analogPartNumber ??
+                    partTemplate?.analogPartNumber ??
+                    ""
+                  }
+                />
+                <small>Подходящие дубликаты и замены</small>
+              </label>
+            </div>
             <label className="part-image-upload">
               <span>
                 <ImageIcon />

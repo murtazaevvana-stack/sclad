@@ -54,20 +54,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: parsed.error }, { status: 400 });
   const input = parsed.data;
   const imageValue = form.get("image");
+  const imageValue2 = form.get("image2");
+  const imageValue3 = form.get("image3");
   const checkedImage = await validateCatalogImage(
     imageValue instanceof File ? imageValue : null,
   );
+  const checkedImage2 = await validateCatalogImage(
+    imageValue2 instanceof File ? imageValue2 : null,
+  );
+  const checkedImage3 = await validateCatalogImage(
+    imageValue3 instanceof File ? imageValue3 : null,
+  );
   if (!checkedImage.ok)
     return NextResponse.json({ error: checkedImage.error }, { status: 400 });
+  if (!checkedImage2.ok)
+    return NextResponse.json({ error: checkedImage2.error }, { status: 400 });
+  if (!checkedImage3.ok)
+    return NextResponse.json({ error: checkedImage3.error }, { status: 400 });
   const existingMaterial = await prisma.material.findUnique({
     where: { stockCode: input.code },
-    select: { imagePath: true },
+    select: { imagePath: true, imagePath2: true, imagePath3: true },
   });
   let uploadedPath: string | null = null;
+  let uploadedPath2: string | null = null;
+  let uploadedPath3: string | null = null;
 
   try {
     if (checkedImage.file)
       uploadedPath = (await uploadCatalogImage(checkedImage.file, input.code))
+        .pathname;
+    if (checkedImage2.file)
+      uploadedPath2 = (await uploadCatalogImage(checkedImage2.file, input.code))
+        .pathname;
+    if (checkedImage3.file)
+      uploadedPath3 = (await uploadCatalogImage(checkedImage3.file, input.code))
         .pathname;
     const created = await prisma.$transaction(async (tx) => {
       const warehouse = await tx.warehouse.upsert({
@@ -93,6 +113,8 @@ export async function POST(request: Request) {
           categoryId: category.id,
           isActive: true,
           ...(uploadedPath ? { imagePath: uploadedPath } : {}),
+          ...(uploadedPath2 ? { imagePath2: uploadedPath2 } : {}),
+          ...(uploadedPath3 ? { imagePath3: uploadedPath3 } : {}),
         },
         create: {
           stockCode: input.code,
@@ -101,6 +123,8 @@ export async function POST(request: Request) {
           unit: input.unit,
           categoryId: category.id,
           imagePath: uploadedPath,
+          imagePath2: uploadedPath2,
+          imagePath3: uploadedPath3,
         },
       });
 
@@ -132,6 +156,18 @@ export async function POST(request: Request) {
     ) {
       await removeCatalogImage(existingMaterial.imagePath);
     }
+    if (
+      uploadedPath2 &&
+      existingMaterial?.imagePath2 &&
+      existingMaterial.imagePath2 !== uploadedPath2
+    )
+      await removeCatalogImage(existingMaterial.imagePath2);
+    if (
+      uploadedPath3 &&
+      existingMaterial?.imagePath3 &&
+      existingMaterial.imagePath3 !== uploadedPath3
+    )
+      await removeCatalogImage(existingMaterial.imagePath3);
     for (const code of storageWarehouseCodes)
       revalidateTag(inventoryCacheTag(code), { expire: 0 });
     revalidateTag(catalogImageCacheTag(created.materialId), { expire: 0 });
@@ -140,6 +176,8 @@ export async function POST(request: Request) {
     return NextResponse.json(serializeInventoryBatch(created), { status: 201 });
   } catch (error) {
     if (uploadedPath) await removeCatalogImage(uploadedPath);
+    if (uploadedPath2) await removeCatalogImage(uploadedPath2);
+    if (uploadedPath3) await removeCatalogImage(uploadedPath3);
     const blobError = getBlobUploadError(error);
     if (blobError)
       return NextResponse.json({ error: blobError }, { status: 503 });

@@ -148,7 +148,7 @@ export async function getCachedCatalogImagePath(materialId: string) {
   cacheTag(catalogImageCacheTag(materialId));
   return prisma.material.findUnique({
     where: { id: materialId },
-    select: { imagePath: true },
+    select: { imagePath: true, imagePath2: true, imagePath3: true },
   });
 }
 
