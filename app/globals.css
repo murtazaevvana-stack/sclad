@@ -962,6 +962,38 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   white-space: nowrap;
   word-break: normal;
 }
+.vehicle-details .part-code.missing {
+  border-right-color: #efc8cd;
+  background: linear-gradient(145deg, #fff8f8 0%, #fff0f2 100%);
+  color: #c23f4d;
+  cursor: default;
+}
+.vehicle-details .part-code.missing:hover {
+  background: linear-gradient(145deg, #fff8f8 0%, #fff0f2 100%);
+}
+.vehicle-details .part-code.missing > svg:first-child,
+.vehicle-details .part-code.missing span,
+.vehicle-details .part-code.missing code {
+  color: #b73544;
+}
+.vehicle-details .part-code.missing code {
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .025em;
+}
+.part-preview code.missing,
+.copy-part-source code.missing {
+  color: #b73544;
+}
+.dark .vehicle-details .part-code.missing {
+  border-right-color: #703640;
+  background: #2a171c;
+}
+.dark .vehicle-details .part-code.missing > svg:first-child,
+.dark .vehicle-details .part-code.missing span,
+.dark .vehicle-details .part-code.missing code {
+  color: #ff9da7;
+}
 .vehicle-details .part-description {
   padding: 15px 16px;
 }
@@ -2404,6 +2436,66 @@ body:has(.part-preview-backdrop) {
     padding: 11px 18px;
   }
 }
+
+/* Fast local search inside the K506 vehicle drawer. */
+.vehicle-details .part-search {
+  display: grid;
+  min-height: 46px;
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0 9px 0 13px;
+  border: 1px solid #cedae8;
+  border-radius: 10px;
+  background: #fff;
+}
+.vehicle-details .part-search > svg {
+  width: 17px;
+  height: 17px;
+  color: #5f7590;
+  stroke-width: 2;
+}
+.vehicle-details .part-search input {
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #17243a;
+  font-size: 12px;
+  font-weight: 600;
+}
+.vehicle-details .part-search input::placeholder { color: #8593a6; font-weight: 500; }
+.vehicle-details .part-search input::-webkit-search-cancel-button { display: none; }
+.vehicle-details .part-search > span {
+  display: grid;
+  min-width: 27px;
+  height: 25px;
+  place-items: center;
+  padding: 0 7px;
+  border-radius: 7px;
+  background: #edf4ff;
+  color: #1559ba;
+  font-size: 10px;
+  font-weight: 850;
+}
+.vehicle-details .part-search > button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #dbe4ef;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #60738a;
+}
+.vehicle-details .part-search > button:hover { border-color: #a9c3e6; color: #175cbd; }
+.vehicle-details .part-search > button svg { width: 14px; height: 14px; }
+.dark .vehicle-details .part-search { border-color: var(--border); background: #101925; }
+.dark .vehicle-details .part-search input { color: var(--foreground); }
+.dark .vehicle-details .part-search > span { background: #162b49; color: #b9d7ff; }
+.dark .vehicle-details .part-search > button { border-color: var(--border); background: #152131; color: #bdc9d8; }
 
 /* High-contrast K506 category filters */
 .vehicle-details .part-filters {

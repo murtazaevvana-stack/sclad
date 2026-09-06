@@ -4,8 +4,12 @@ import { validateCatalogImage } from "@/lib/catalog-image";
 
 export const validatePartImage = validateCatalogImage;
 
-export async function uploadPartImage(file: File, stockCode: string) {
-  return put(`vehicle-parts/${stockCode}/${crypto.randomUUID()}.webp`, file, {
+function imageFolder(stockCode: string | null) {
+  return stockCode || "without-stock-code";
+}
+
+export async function uploadPartImage(file: File, stockCode: string | null) {
+  return put(`vehicle-parts/${imageFolder(stockCode)}/${crypto.randomUUID()}.webp`, file, {
     access: "private",
     contentType: "image/webp",
     addRandomSuffix: false,
@@ -17,8 +21,8 @@ export async function removePartImage(path: string | null | undefined) {
   if (path) await del(path).catch(() => undefined);
 }
 
-export async function copyPartImage(path: string, stockCode: string) {
-  return copy(path, `vehicle-parts/${stockCode}/${crypto.randomUUID()}.webp`, {
+export async function copyPartImage(path: string, stockCode: string | null) {
+  return copy(path, `vehicle-parts/${imageFolder(stockCode)}/${crypto.randomUUID()}.webp`, {
     access: "private",
     contentType: "image/webp",
     addRandomSuffix: false,

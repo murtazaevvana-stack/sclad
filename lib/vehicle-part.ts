@@ -7,7 +7,7 @@ function text(form: FormData, key: string) {
 }
 
 export function parseVehiclePartInput(form: FormData) {
-  const stockCode = text(form, "stockCode").toUpperCase();
+  const stockCode = text(form, "stockCode").toUpperCase() || null;
   const categoryValue = text(form, "category").toUpperCase();
   const category = Object.values(VehiclePartCategory).includes(
     categoryValue as VehiclePartCategory,
@@ -27,10 +27,15 @@ export function parseVehiclePartInput(form: FormData) {
       ok: false as const,
       error: "Номера OEM и аналогов не должны превышать 300 символов",
     };
-  if (!stockCode || !category || !descriptionRu)
+  if (stockCode && stockCode.length > 80)
     return {
       ok: false as const,
-      error: "Заполните Stock Code, категорию и описание на русском",
+      error: "Stock Code не должен превышать 80 символов",
+    };
+  if (!category || !descriptionRu)
+    return {
+      ok: false as const,
+      error: "Заполните категорию и описание на русском",
     };
   return {
     ok: true as const,
@@ -47,7 +52,7 @@ export function parseVehiclePartInput(form: FormData) {
 
 export function serializeVehiclePart(part: {
   id: string;
-  stockCode: string;
+  stockCode: string | null;
   category: VehiclePartCategory;
   descriptionRu: string;
   descriptionEn: string | null;

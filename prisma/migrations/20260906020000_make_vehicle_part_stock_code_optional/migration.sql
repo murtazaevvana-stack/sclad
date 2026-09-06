@@ -1,0 +1,1 @@
+ALTER TABLE "VehiclePart" ALTER COLUMN "stockCode" DROP NOT NULL;

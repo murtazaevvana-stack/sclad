@@ -217,7 +217,7 @@ model Vehicle {
 model VehiclePart {
   id                 String              @id @default(uuid()) @db.Uuid
   vehicleId          String              @db.Uuid
-  stockCode          String              @db.VarChar(80)
+  stockCode          String?             @db.VarChar(80)
   category           VehiclePartCategory @default(OTHER)
   descriptionRu      String              @db.VarChar(300)
   descriptionEn      String?             @db.VarChar(300)

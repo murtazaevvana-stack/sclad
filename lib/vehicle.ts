@@ -87,7 +87,7 @@ export function serializeVehicle(vehicle: {
   updatedAt: Date;
   parts: Array<{
     id: string;
-    stockCode: string;
+    stockCode: string | null;
     category: VehiclePartCategory;
     descriptionRu: string;
     descriptionEn: string | null;

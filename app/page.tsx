@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Atom,
   Bell,
   Building2,
   ContactRound,
   Check,
+  CarFront,
   BookOpen,
   ChevronDown,
   Clock3,
@@ -387,7 +387,7 @@ export default function Home() {
         <aside className={`sidebar ${mobile ? "open" : ""}`}>
           <div className="brand">
             <span className="brand-mark">
-              <Atom />
+              <CarFront />
             </span>
             <span className="brand-copy">
               <b>Василий Гудомаров</b>

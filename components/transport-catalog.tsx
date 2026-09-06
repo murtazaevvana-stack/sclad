@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CarFront,
   Check,
+  CircleAlert,
   Copy,
   CopyPlus,
   Hash,
@@ -41,7 +42,7 @@ type PartCategoryFilter = "ALL" | PartCategory;
 
 type VehiclePart = {
   id: string;
-  stockCode: string;
+  stockCode: string | null;
   category: PartCategory;
   descriptionRu: string;
   descriptionEn: string | null;
@@ -182,6 +183,7 @@ export function TransportCatalog() {
     null,
   );
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
+  const [partQuery, setPartQuery] = useState("");
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
   const [partTemplateId, setPartTemplateId] = useState("");
   const [copyPartId, setCopyPartId] = useState<string | null>(null);
@@ -256,29 +258,50 @@ export function TransportCatalog() {
     ? vehicles.filter(
         (vehicle) =>
           vehicle.id !== selected?.id &&
-          !vehicle.parts.some(
-            (part) => part.stockCode === partToCopy.stockCode,
-          ),
+          (!partToCopy.stockCode ||
+            !vehicle.parts.some(
+              (part) => part.stockCode === partToCopy.stockCode,
+            )),
       )
     : [];
   const availablePartCategories = partCategoryOptions.filter((option) =>
     selected?.parts.some((part) => part.category === option.value),
   );
+  const partNeedle = partQuery.trim().toLowerCase();
   const visibleParts =
     selected?.parts.filter(
-      (part) => partCategory === "ALL" || part.category === partCategory,
+      (part) =>
+        (partCategory === "ALL" || part.category === partCategory) &&
+        (!partNeedle ||
+          [
+            part.stockCode,
+            part.descriptionRu,
+            part.descriptionEn,
+            part.originalPartNumber,
+            part.analogPartNumber,
+          ].some((value) => value?.toLowerCase().includes(partNeedle))),
     ) ?? [];
   const reusableParts = useMemo(() => {
-    const ownCodes = new Set(selected?.parts.map((part) => part.stockCode));
+    const ownCodes = new Set(
+      selected?.parts.flatMap((part) =>
+        part.stockCode ? [part.stockCode] : [],
+      ),
+    );
     const seen = new Set<string>();
     return vehicles.flatMap((vehicle) =>
       vehicle.id === selected?.id
         ? []
         : vehicle.parts
             .filter((part) => {
-              if (ownCodes.has(part.stockCode) || seen.has(part.stockCode))
+              const key = part.stockCode
+                ? `stock:${part.stockCode}`
+                : `part:${part.id}`;
+              if (
+                (part.stockCode && ownCodes.has(part.stockCode)) ||
+                seen.has(key)
+              )
                 return false;
-              seen.add(part.stockCode);
+              seen.add(key);
               return true;
             })
             .map((part) => ({ part, vehicleModel: vehicle.model })),
@@ -404,6 +427,7 @@ export function TransportCatalog() {
   }
 
   async function copyStockCode(part: VehiclePart) {
+    if (!part.stockCode) return;
     try {
       await navigator.clipboard.writeText(part.stockCode);
       setCopiedPartId(part.id);
@@ -443,7 +467,9 @@ export function TransportCatalog() {
           : vehicle,
       ),
     );
-    setPartNotice(`${partToCopy.stockCode} добавлен к ${targetModel}`);
+    setPartNotice(
+      `${partToCopy.stockCode || partToCopy.descriptionRu} добавлен к ${targetModel}`,
+    );
     setCopyPartId(null);
     setCopyTargetVehicleId("");
     setCopyingPart(false);
@@ -549,6 +575,7 @@ export function TransportCatalog() {
               onClick={() => {
                 setError(null);
                 setPartCategory("ALL");
+                setPartQuery("");
                 setSelectedId(vehicle.id);
               }}
             >
@@ -709,6 +736,30 @@ export function TransportCatalog() {
             {partNotice && <p className="part-notice">{partNotice}</p>}
 
             {selected.parts.length > 0 && (
+              <div className="part-search">
+                <Search aria-hidden="true" />
+                <input
+                  type="search"
+                  value={partQuery}
+                  onChange={(event) => setPartQuery(event.target.value)}
+                  placeholder="Stock Code, описание, OEM или аналог"
+                  aria-label="Поиск по запчастям автомобиля"
+                />
+                <span>{visibleParts.length}</span>
+                {partQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setPartQuery("")}
+                    aria-label="Очистить поиск"
+                    title="Очистить поиск"
+                  >
+                    <X />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {selected.parts.length > 0 && (
               <div
                 className="part-filters"
                 aria-label="Фильтр категорий запчастей"
@@ -781,19 +832,34 @@ export function TransportCatalog() {
                     </button>
                     <button
                       type="button"
-                      className={`part-code ${copiedPartId === part.id ? "copied" : ""}`}
+                      className={`part-code ${!part.stockCode ? "missing" : ""} ${copiedPartId === part.id ? "copied" : ""}`}
                       onClick={() => copyStockCode(part)}
-                      aria-label={`Скопировать Stock Code ${part.stockCode}`}
-                      title="Нажмите, чтобы скопировать"
+                      disabled={!part.stockCode}
+                      aria-label={
+                        part.stockCode
+                          ? `Скопировать Stock Code ${part.stockCode}`
+                          : "Stock Code не указан"
+                      }
+                      title={
+                        part.stockCode
+                          ? "Нажмите, чтобы скопировать"
+                          : "Stock Code не указан"
+                      }
                     >
-                      {copiedPartId === part.id ? <Check /> : <Hash />}
+                      {!part.stockCode ? (
+                        <CircleAlert />
+                      ) : copiedPartId === part.id ? (
+                        <Check />
+                      ) : (
+                        <Hash />
+                      )}
                       <span>
                         {copiedPartId === part.id
                           ? "Скопировано"
                           : "Stock Code"}
                       </span>
-                      <code>{part.stockCode}</code>
-                      <Copy className="part-copy-icon" />
+                      <code>{part.stockCode || "НЕ УКАЗАН"}</code>
+                      {part.stockCode && <Copy className="part-copy-icon" />}
                     </button>
                     <div className="part-description">
                       <span className="part-category-label">
@@ -859,8 +925,12 @@ export function TransportCatalog() {
               </div>
             ) : (
               <div className="parts-empty">
-                <Wrench />
-                <span>В этой категории пока нет запчастей</span>
+                {partQuery ? <Search /> : <Wrench />}
+                <span>
+                  {partQuery
+                    ? "По вашему запросу ничего не найдено"
+                    : "В этой категории пока нет запчастей"}
+                </span>
               </div>
             )}
 
@@ -917,7 +987,9 @@ export function TransportCatalog() {
               </nav>
             )}
             <div>
-              <code>{previewPart.stockCode}</code>
+              <code className={!previewPart.stockCode ? "missing" : undefined}>
+                {previewPart.stockCode || "STOCK CODE НЕ УКАЗАН"}
+              </code>
               <b>{previewPart.descriptionRu}</b>
             </div>
           </div>
@@ -972,7 +1044,9 @@ export function TransportCatalog() {
             </div>
             <div className="copy-part-source">
               <span>STOCK CODE</span>
-              <code>{partToCopy.stockCode}</code>
+              <code className={!partToCopy.stockCode ? "missing" : undefined}>
+                {partToCopy.stockCode || "STOCK CODE НЕ УКАЗАН"}
+              </code>
               <b>{partToCopy.descriptionRu}</b>
             </div>
             {copyTargets.length ? (
@@ -1228,7 +1302,8 @@ export function TransportCatalog() {
                   <option value="">Заполнить вручную</option>
                   {reusableParts.map(({ part, vehicleModel }) => (
                     <option key={part.id} value={part.id}>
-                      {part.stockCode} · {part.descriptionRu} · {vehicleModel}
+                      {part.stockCode || "Без Stock Code"} · {part.descriptionRu}{" "}
+                      · {vehicleModel}
                     </option>
                   ))}
                 </select>
@@ -1252,16 +1327,16 @@ export function TransportCatalog() {
               </select>
             </label>
             <label>
-              Stock Code
+              Stock Code · необязательно
               <input
                 name="stockCode"
-                required
-                placeholder="901238"
+                placeholder="Оставьте пустым, если кода нет"
                 autoFocus
                 defaultValue={
                   editingPart?.stockCode ?? partTemplate?.stockCode ?? ""
                 }
               />
+              <small>Если кода пока нет, запчасть всё равно можно сохранить</small>
             </label>
             <label>
               Описание на русском
