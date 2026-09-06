@@ -50,6 +50,7 @@ type VehiclePart = {
   analogPartNumber: string | null;
   hasImage: boolean;
   imageSlots: [boolean, boolean, boolean];
+  imageVersions?: [string | null, string | null, string | null];
   updatedAt: string;
 };
 
@@ -123,6 +124,10 @@ function getPartImageSlots(part: VehiclePart) {
 function getFirstPartImageSlot(part: VehiclePart) {
   const index = getPartImageSlots(part).findIndex(Boolean);
   return index < 0 ? 1 : index + 1;
+}
+
+function getPartImageVersion(part: VehiclePart, slot: number) {
+  return part.imageVersions?.[slot - 1] || part.updatedAt;
 }
 
 function VehicleImage({
@@ -816,7 +821,7 @@ export function TransportCatalog() {
                       {part.hasImage && (
                         <>
                           <img
-                            src={`/api/part-images/${part.id}?slot=${getFirstPartImageSlot(part)}&v=${encodeURIComponent(part.updatedAt)}`}
+                            src={`/api/part-images/${part.id}?slot=${getFirstPartImageSlot(part)}&v=${encodeURIComponent(getPartImageVersion(part, getFirstPartImageSlot(part)))}`}
                             alt={part.descriptionRu}
                             loading="lazy"
                             onError={(event) => {
@@ -957,7 +962,7 @@ export function TransportCatalog() {
               <X />
             </button>
             <img
-              src={`/api/part-images/${previewPart.id}?slot=${previewPartSlot}&v=${encodeURIComponent(previewPart.updatedAt)}`}
+              src={`/api/part-images/${previewPart.id}?slot=${previewPartSlot}&v=${encodeURIComponent(getPartImageVersion(previewPart, previewPartSlot))}`}
               alt={previewPart.descriptionRu}
             />
             {getPartImageSlots(previewPart).filter(Boolean).length > 1 && (
@@ -978,7 +983,7 @@ export function TransportCatalog() {
                         aria-label={`Показать фото ${index + 1}`}
                       >
                         <img
-                          src={`/api/part-images/${previewPart.id}?slot=${index + 1}&v=${encodeURIComponent(previewPart.updatedAt)}`}
+                          src={`/api/part-images/${previewPart.id}?slot=${index + 1}&v=${encodeURIComponent(getPartImageVersion(previewPart, index + 1))}`}
                           alt={`${previewPart.descriptionRu}, фото ${index + 1}`}
                         />
                       </button>

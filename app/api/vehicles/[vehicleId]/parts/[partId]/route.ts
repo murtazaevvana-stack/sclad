@@ -21,9 +21,10 @@ async function isAuthorized() {
   return Boolean(session?.user);
 }
 
-function invalidatePart(partId: string) {
+function invalidatePart(partId: string, imagesChanged = false) {
   revalidateTag(vehiclesCacheTag, { expire: 0 });
-  revalidateTag(vehiclePartImageCacheTag(partId), { expire: 0 });
+  if (imagesChanged)
+    revalidateTag(vehiclePartImageCacheTag(partId), { expire: 0 });
 }
 
 export async function PATCH(request: Request, { params }: RouteContext) {
@@ -53,30 +54,49 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (!checkedImage3.ok)
     return NextResponse.json({ error: checkedImage3.error }, { status: 400 });
 
-  const current = await prisma.vehiclePart.findFirst({
-    where: { id: partId, vehicleId },
-  });
-  if (!current)
+  const imagesChanged = Boolean(
+    checkedImage.file || checkedImage2.file || checkedImage3.file,
+  );
+  const current = imagesChanged
+    ? await prisma.vehiclePart.findUnique({
+        where: { id: partId, vehicleId },
+        select: { imagePath: true, imagePath2: true, imagePath3: true },
+      })
+    : null;
+  if (imagesChanged && !current)
     return NextResponse.json({ error: "Запчасть не найдена" }, { status: 404 });
 
   let uploadedPath: string | null = null;
   let uploadedPath2: string | null = null;
   let uploadedPath3: string | null = null;
+  let databaseUpdated = false;
   try {
-    if (checkedImage.file)
-      uploadedPath = (
-        await uploadPartImage(checkedImage.file, parsed.data.stockCode)
-      ).pathname;
-    if (checkedImage2.file)
-      uploadedPath2 = (
-        await uploadPartImage(checkedImage2.file, parsed.data.stockCode)
-      ).pathname;
-    if (checkedImage3.file)
-      uploadedPath3 = (
-        await uploadPartImage(checkedImage3.file, parsed.data.stockCode)
-      ).pathname;
+    const uploadResults = await Promise.allSettled(
+      [checkedImage.file, checkedImage2.file, checkedImage3.file].map((file) =>
+        file
+          ? uploadPartImage(file, parsed.data.stockCode)
+          : Promise.resolve(null),
+      ),
+    );
+    uploadedPath =
+      uploadResults[0].status === "fulfilled"
+        ? (uploadResults[0].value?.pathname ?? null)
+        : null;
+    uploadedPath2 =
+      uploadResults[1].status === "fulfilled"
+        ? (uploadResults[1].value?.pathname ?? null)
+        : null;
+    uploadedPath3 =
+      uploadResults[2].status === "fulfilled"
+        ? (uploadResults[2].value?.pathname ?? null)
+        : null;
+    const failedUpload = uploadResults.find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    if (failedUpload) throw failedUpload.reason;
+
     const part = await prisma.vehiclePart.update({
-      where: { id: partId },
+      where: { id: partId, vehicleId },
       data: {
         ...parsed.data,
         ...(uploadedPath ? { imagePath: uploadedPath } : {}),
@@ -84,18 +104,27 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         ...(uploadedPath3 ? { imagePath3: uploadedPath3 } : {}),
       },
     });
-    if (uploadedPath && current.imagePath !== uploadedPath)
-      await removePartImage(current.imagePath);
-    if (uploadedPath2 && current.imagePath2 !== uploadedPath2)
-      await removePartImage(current.imagePath2);
-    if (uploadedPath3 && current.imagePath3 !== uploadedPath3)
-      await removePartImage(current.imagePath3);
-    invalidatePart(partId);
+    databaseUpdated = true;
+    await Promise.all([
+      uploadedPath && current?.imagePath !== uploadedPath
+        ? removePartImage(current?.imagePath)
+        : Promise.resolve(),
+      uploadedPath2 && current?.imagePath2 !== uploadedPath2
+        ? removePartImage(current?.imagePath2)
+        : Promise.resolve(),
+      uploadedPath3 && current?.imagePath3 !== uploadedPath3
+        ? removePartImage(current?.imagePath3)
+        : Promise.resolve(),
+    ]);
+    invalidatePart(partId, imagesChanged);
     return NextResponse.json(serializeVehiclePart(part));
   } catch (error) {
-    if (uploadedPath) await removePartImage(uploadedPath);
-    if (uploadedPath2) await removePartImage(uploadedPath2);
-    if (uploadedPath3) await removePartImage(uploadedPath3);
+    if (!databaseUpdated)
+      await Promise.all([
+        removePartImage(uploadedPath),
+        removePartImage(uploadedPath2),
+        removePartImage(uploadedPath3),
+      ]);
     const blobError = getBlobUploadError(error);
     if (blobError)
       return NextResponse.json({ error: blobError }, { status: 503 });
@@ -103,6 +132,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       return NextResponse.json(
         { error: "Этот Stock Code уже добавлен для данной машины" },
         { status: 409 },
+      );
+    if ((error as { code?: string }).code === "P2025")
+      return NextResponse.json(
+        { error: "Запчасть не найдена" },
+        { status: 404 },
       );
     return NextResponse.json(
       { error: "Не удалось обновить запчасть" },
@@ -125,6 +159,9 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
   await removePartImage(part.imagePath);
   await removePartImage(part.imagePath2);
   await removePartImage(part.imagePath3);
-  invalidatePart(partId);
+  invalidatePart(
+    partId,
+    Boolean(part.imagePath || part.imagePath2 || part.imagePath3),
+  );
   return new NextResponse(null, { status: 204 });
 }

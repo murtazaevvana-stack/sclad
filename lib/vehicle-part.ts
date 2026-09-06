@@ -64,6 +64,10 @@ export function serializeVehiclePart(part: {
   createdAt: Date;
   updatedAt: Date;
 }) {
+  const imageVersions = [part.imagePath, part.imagePath2, part.imagePath3].map(
+    (path) => path?.split("/").at(-1) ?? null,
+  ) as [string | null, string | null, string | null];
+
   return {
     id: part.id,
     stockCode: part.stockCode,
@@ -78,6 +82,7 @@ export function serializeVehiclePart(part: {
       Boolean(part.imagePath2),
       Boolean(part.imagePath3),
     ] as [boolean, boolean, boolean],
+    imageVersions,
     createdAt: part.createdAt.toISOString(),
     updatedAt: part.updatedAt.toISOString(),
   };

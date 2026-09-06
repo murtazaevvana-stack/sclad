@@ -79,7 +79,8 @@ export async function POST(request: Request, { params }: RouteContext) {
       },
     });
     revalidateTag(vehiclesCacheTag, { expire: 0 });
-    revalidateTag(vehiclePartImageCacheTag(copied.id), { expire: 0 });
+    if (copiedImagePath || copiedImagePath2 || copiedImagePath3)
+      revalidateTag(vehiclePartImageCacheTag(copied.id), { expire: 0 });
     return NextResponse.json(serializeVehiclePart(copied), { status: 201 });
   } catch (error) {
     if (copiedImagePath) await removePartImage(copiedImagePath);
