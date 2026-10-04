@@ -266,3 +266,10 @@ model Contact {
   @@index([email])
   @@index([updatedAt])
 }
+
+
+/*
+  git add .
+  git commit -m "update mySite"
+  git push
+*/

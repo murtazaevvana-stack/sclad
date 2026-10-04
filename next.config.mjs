@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   cacheComponents: true,
+  devIndicators: false,
   typescript: {
     ignoreBuildErrors: true,
   },

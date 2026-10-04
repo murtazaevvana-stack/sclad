@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
+  ArrowUpDown,
   ArrowRight,
   CarFront,
   Check,
@@ -39,6 +40,7 @@ type PartCategory =
   | "CONSUMABLES"
   | "OTHER";
 type PartCategoryFilter = "ALL" | PartCategory;
+type VehicleSort = "MODEL_ASC" | "PLATE_ASC" | "PARTS_DESC" | "NEWEST";
 
 type VehiclePart = {
   id: string;
@@ -66,6 +68,7 @@ type Vehicle = {
   imageFile2: string | null;
   imageFile3: string | null;
   notes: string | null;
+  createdAt: string;
   updatedAt: string;
   parts: VehiclePart[];
 };
@@ -174,6 +177,7 @@ export function TransportCatalog() {
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [vehicleSort, setVehicleSort] = useState<VehicleSort>("MODEL_ASC");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,6 +194,9 @@ export function TransportCatalog() {
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
   const [partQuery, setPartQuery] = useState("");
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
+  const [copiedVehicleField, setCopiedVehicleField] = useState<
+    "vin" | "engine" | "notes" | null
+  >(null);
   const [partTemplateId, setPartTemplateId] = useState("");
   const [copyPartId, setCopyPartId] = useState<string | null>(null);
   const [copyTargetVehicleId, setCopyTargetVehicleId] = useState("");
@@ -241,6 +248,7 @@ export function TransportCatalog() {
 
   useEffect(() => {
     setVehicleImagePreview(null);
+    setCopiedVehicleField(null);
   }, [selectedId]);
 
   function updateVehicles(updater: (current: Vehicle[]) => Vehicle[]) {
@@ -316,22 +324,50 @@ export function TransportCatalog() {
     reusableParts.find(({ part }) => part.id === partTemplateId)?.part ?? null;
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return vehicles;
-    return vehicles.filter((vehicle) =>
-      [
-        vehicle.model,
-        vehicle.plateNumber,
-        vehicle.vinOrChassis,
-        ...vehicle.parts.flatMap((part) => [
-          part.stockCode,
-          part.descriptionRu,
-          part.descriptionEn,
-          part.originalPartNumber,
-          part.analogPartNumber,
-        ]),
-      ].some((value) => value?.toLowerCase().includes(needle)),
-    );
-  }, [query, vehicles]);
+    const result = needle
+      ? vehicles.filter((vehicle) =>
+          [
+            vehicle.model,
+            vehicle.plateNumber,
+            vehicle.vinOrChassis,
+            ...vehicle.parts.flatMap((part) => [
+              part.stockCode,
+              part.descriptionRu,
+              part.descriptionEn,
+              part.originalPartNumber,
+              part.analogPartNumber,
+            ]),
+          ].some((value) => value?.toLowerCase().includes(needle)),
+        )
+      : [...vehicles];
+
+    return result.sort((left, right) => {
+      if (vehicleSort === "PARTS_DESC") {
+        return (
+          right.parts.length - left.parts.length ||
+          left.model.localeCompare(right.model, "ru", {
+            numeric: true,
+            sensitivity: "base",
+          })
+        );
+      }
+      if (vehicleSort === "NEWEST") {
+        return Date.parse(right.createdAt) - Date.parse(left.createdAt);
+      }
+      if (vehicleSort === "PLATE_ASC") {
+        if (!left.plateNumber) return right.plateNumber ? 1 : 0;
+        if (!right.plateNumber) return -1;
+        return left.plateNumber.localeCompare(right.plateNumber, "ru", {
+          numeric: true,
+          sensitivity: "base",
+        });
+      }
+      return left.model.localeCompare(right.model, "ru", {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
+  }, [query, vehicleSort, vehicles]);
 
   function openVehicleForm(mode: "create" | "edit") {
     setError(null);
@@ -444,6 +480,21 @@ export function TransportCatalog() {
     }
   }
 
+  async function copyVehicleValue(
+    field: "vin" | "engine" | "notes",
+    value: string,
+  ) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedVehicleField(field);
+      window.setTimeout(() => {
+        setCopiedVehicleField((current) => (current === field ? null : current));
+      }, 1600);
+    } catch {
+      setError("Не удалось скопировать значение");
+    }
+  }
+
   async function copyPartToVehicle() {
     if (!partToCopy || !copyTargetVehicleId) return;
     setCopyingPart(true);
@@ -538,10 +589,30 @@ export function TransportCatalog() {
           <span className="eyebrow">АВТОПАРК</span>
           <b>{vehicles.length} автомобилей</b>
         </div>
-        <span>
-          {vehicles.reduce((total, vehicle) => total + vehicle.parts.length, 0)}{" "}
-          запчастей в каталоге
-        </span>
+        <div className="vehicle-list-tools">
+          <span>
+            {vehicles.reduce(
+              (total, vehicle) => total + vehicle.parts.length,
+              0,
+            )}{" "}
+            запчастей в каталоге
+          </span>
+          <label className="vehicle-sort">
+            <ArrowUpDown aria-hidden="true" />
+            <select
+              aria-label="Сортировка автомобилей"
+              value={vehicleSort}
+              onChange={(event) =>
+                setVehicleSort(event.target.value as VehicleSort)
+              }
+            >
+              <option value="MODEL_ASC">По модели</option>
+              <option value="PLATE_ASC">По госномеру</option>
+              <option value="PARTS_DESC">Больше запчастей</option>
+              <option value="NEWEST">Сначала новые</option>
+            </select>
+          </label>
+        </div>
       </div>
 
       {loading ? (
@@ -695,9 +766,22 @@ export function TransportCatalog() {
             </div>
 
             <div className="vehicle-specs">
-              <div>
+              <div className="vehicle-spec-copy">
                 <span>VIN / номер кузова</span>
-                <b>{selected.vinOrChassis ?? "Не указан"}</b>
+                {selected.vinOrChassis ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyVehicleValue("vin", selected.vinOrChassis!)
+                    }
+                    title="Нажмите, чтобы скопировать VIN"
+                  >
+                    <b>{selected.vinOrChassis}</b>
+                    {copiedVehicleField === "vin" ? <Check /> : <Copy />}
+                  </button>
+                ) : (
+                  <b>Не указан</b>
+                )}
               </div>
               <div>
                 <span>Год выпуска</span>
@@ -711,13 +795,37 @@ export function TransportCatalog() {
                     : "Не указано"}
                 </b>
               </div>
-              <div>
+              <div className="vehicle-spec-copy">
                 <span>Двигатель</span>
-                <b>{selected.engine ?? "Не указан"}</b>
+                {selected.engine ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyVehicleValue("engine", selected.engine!)
+                    }
+                    title="Нажмите, чтобы скопировать код двигателя"
+                  >
+                    <b>{selected.engine}</b>
+                    {copiedVehicleField === "engine" ? <Check /> : <Copy />}
+                  </button>
+                ) : (
+                  <b>Не указан</b>
+                )}
               </div>
             </div>
             {selected.notes && (
-              <p className="vehicle-notes">{selected.notes}</p>
+              <button
+                type="button"
+                className="vehicle-notes vehicle-notes-copy"
+                onClick={() => copyVehicleValue("notes", selected.notes!)}
+                title="Нажмите, чтобы скопировать"
+              >
+                <span>
+                  <small>ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ</small>
+                  <b>{selected.notes}</b>
+                </span>
+                {copiedVehicleField === "notes" ? <Check /> : <Copy />}
+              </button>
             )}
 
             <div className="parts-heading">
