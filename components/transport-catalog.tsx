@@ -41,6 +41,7 @@ type PartCategory =
   | "OTHER";
 type PartCategoryFilter = "ALL" | PartCategory;
 type VehicleSort = "MODEL_ASC" | "PLATE_ASC" | "PARTS_DESC" | "NEWEST";
+const PARTS_PAGE_SIZE = 30;
 
 type VehiclePart = {
   id: string;
@@ -193,6 +194,7 @@ export function TransportCatalog() {
   );
   const [partCategory, setPartCategory] = useState<PartCategoryFilter>("ALL");
   const [partQuery, setPartQuery] = useState("");
+  const [visiblePartLimit, setVisiblePartLimit] = useState(PARTS_PAGE_SIZE);
   const [copiedPartId, setCopiedPartId] = useState<string | null>(null);
   const [copiedVehicleField, setCopiedVehicleField] = useState<
     "vin" | "engine" | "notes" | null
@@ -251,6 +253,10 @@ export function TransportCatalog() {
     setCopiedVehicleField(null);
   }, [selectedId]);
 
+  useEffect(() => {
+    setVisiblePartLimit(PARTS_PAGE_SIZE);
+  }, [selectedId, partCategory, partQuery]);
+
   function updateVehicles(updater: (current: Vehicle[]) => Vehicle[]) {
     setVehicles((current) => {
       const next = updater(current);
@@ -294,6 +300,8 @@ export function TransportCatalog() {
             part.analogPartNumber,
           ].some((value) => value?.toLowerCase().includes(partNeedle))),
     ) ?? [];
+  const renderedParts = visibleParts.slice(0, visiblePartLimit);
+  const remainingParts = Math.max(0, visibleParts.length - renderedParts.length);
   const reusableParts = useMemo(() => {
     const ownCodes = new Set(
       selected?.parts.flatMap((part) =>
@@ -553,10 +561,13 @@ export function TransportCatalog() {
   return (
     <>
       <div className="page-intro transport-intro">
-        <div>
+        <div className="transport-intro-copy">
           <span className="eyebrow">КАТАЛОГ · K506</span>
           <h2>Транспорт и запчасти</h2>
-          <p>Персональный каталог совместимых запчастей для каждой машины.</p>
+          <p>
+            Автомобили, VIN и совместимые запчасти — в одном персональном
+            каталоге.
+          </p>
         </div>
         <button
           className="secondary add-button"
@@ -565,7 +576,11 @@ export function TransportCatalog() {
           <span className="add-button-icon">
             <Plus />
           </span>
-          Добавить машину
+          <span className="add-button-copy">
+            <b>Добавить машину</b>
+            <small>Новая карточка</small>
+          </span>
+          <ArrowRight className="add-button-arrow" />
         </button>
       </div>
 
@@ -657,20 +672,32 @@ export function TransportCatalog() {
             >
               <span className="vehicle-card-media">
                 <VehicleImage vehicle={vehicle} />
-                <span className="vehicle-plate-badge">
+                <span
+                  className={`vehicle-plate-badge ${!vehicle.plateNumber ? "missing" : ""}`}
+                >
                   <small>ГОСНОМЕР</small>
                   <b>{vehicle.plateNumber ?? "Не указан"}</b>
                 </span>
                 <span
                   className={`vehicle-status-badge ${vehicle.parts.length ? "has-parts" : ""}`}
+                  aria-label={
+                    vehicle.parts.length
+                      ? "Каталог запчастей заполнен"
+                      : "Запчасти пока не добавлены"
+                  }
+                  title={
+                    vehicle.parts.length
+                      ? "Каталог запчастей заполнен"
+                      : "Запчасти пока не добавлены"
+                  }
                 >
-                  {vehicle.parts.length ? "Каталог заполнен" : "Нет запчастей"}
+                  {vehicle.parts.length ? <Check /> : <CircleAlert />}
                 </span>
               </span>
               <span className="vehicle-card-body">
                 <span className="vehicle-card-copy">
                   <strong>{vehicle.model}</strong>
-                  <span>
+                  <span className="vehicle-card-meta">
                     {[
                       vehicle.year,
                       vehicle.fuelType ? fuelLabels[vehicle.fuelType] : null,
@@ -909,7 +936,7 @@ export function TransportCatalog() {
               </div>
             ) : visibleParts.length > 0 ? (
               <div className="parts-list">
-                {visibleParts.map((part) => (
+                {renderedParts.map((part) => (
                   <article key={part.id} className="part-row">
                     <button
                       type="button"
@@ -1035,6 +1062,23 @@ export function TransportCatalog() {
                     </div>
                   </article>
                 ))}
+                {remainingParts > 0 && (
+                  <button
+                    type="button"
+                    className="parts-load-more"
+                    onClick={() =>
+                      setVisiblePartLimit((current) => current + PARTS_PAGE_SIZE)
+                    }
+                  >
+                    <span>
+                      Показано {renderedParts.length} из {visibleParts.length}
+                    </span>
+                    <b>
+                      <Plus />
+                      Показать ещё {Math.min(PARTS_PAGE_SIZE, remainingParts)}
+                    </b>
+                  </button>
+                )}
               </div>
             ) : (
               <div className="parts-empty">
@@ -1232,7 +1276,7 @@ export function TransportCatalog() {
                     : "Добавить машину"}
                 </h2>
                 <p>
-                  Фото: положите WebP в public/vehicles и укажите его имя ниже.
+                  Заполните основные данные автомобиля и добавьте до трёх фото.
                 </p>
               </div>
               <button
@@ -1243,120 +1287,157 @@ export function TransportCatalog() {
                 <X />
               </button>
             </div>
-            <label>
-              Модель автомобиля
-              <input
-                name="model"
-                required
-                placeholder="Toyota Hiace"
-                autoFocus
-                defaultValue={vehicleFormMode === "edit" ? selected?.model : ""}
-              />
-            </label>
-            <div className="form-row">
+            <div className="vehicle-form-content">
+              <section className="vehicle-form-section">
+              <div className="vehicle-form-section-title">
+                <span>1</span>
+                <div>
+                  <b>Основные данные</b>
+                  <small>Модель и идентификаторы автомобиля</small>
+                </div>
+              </div>
               <label>
-                Госномер
+                Модель автомобиля
                 <input
-                  name="plateNumber"
-                  placeholder="123 ABC 07"
+                  name="model"
+                  required
+                  placeholder="Toyota Hiace"
+                  autoFocus
                   defaultValue={
-                    vehicleFormMode === "edit"
-                      ? (selected?.plateNumber ?? "")
-                      : ""
+                    vehicleFormMode === "edit" ? selected?.model : ""
                   }
                 />
               </label>
+              <div className="form-row">
+                <label>
+                  Госномер
+                  <input
+                    name="plateNumber"
+                    placeholder="123 ABC 07"
+                    defaultValue={
+                      vehicleFormMode === "edit"
+                        ? (selected?.plateNumber ?? "")
+                        : ""
+                    }
+                  />
+                </label>
+                <label>
+                  VIN / номер кузова
+                  <input
+                    name="vinOrChassis"
+                    placeholder="JT1234567890"
+                    defaultValue={
+                      vehicleFormMode === "edit"
+                        ? (selected?.vinOrChassis ?? "")
+                        : ""
+                    }
+                  />
+                </label>
+              </div>
+              </section>
+              <section className="vehicle-form-section">
+              <div className="vehicle-form-section-title">
+                <span>2</span>
+                <div>
+                  <b>Характеристики</b>
+                  <small>Год выпуска, топливо и двигатель</small>
+                </div>
+              </div>
+              <div className="form-row three">
+                <label>
+                  Год выпуска
+                  <input
+                    name="year"
+                    type="number"
+                    min="1900"
+                    max={new Date().getFullYear() + 1}
+                    placeholder="2018"
+                    defaultValue={
+                      vehicleFormMode === "edit" ? (selected?.year ?? "") : ""
+                    }
+                  />
+                </label>
+                <label>
+                  Топливо
+                  <select
+                    name="fuelType"
+                    defaultValue={
+                      vehicleFormMode === "edit"
+                        ? (selected?.fuelType ?? "")
+                        : ""
+                    }
+                  >
+                    <option value="">Не указано</option>
+                    <option value="GASOLINE">Бензин</option>
+                    <option value="DIESEL">Дизель</option>
+                    <option value="HYBRID">Гибрид</option>
+                    <option value="ELECTRIC">Электро</option>
+                    <option value="OTHER">Другое</option>
+                  </select>
+                </label>
+                <label>
+                  Двигатель
+                  <input
+                    name="engine"
+                    placeholder="2.8 D / 1GD-FTV"
+                    defaultValue={
+                      vehicleFormMode === "edit"
+                        ? (selected?.engine ?? "")
+                        : ""
+                    }
+                  />
+                </label>
+              </div>
+              </section>
+              <section className="vehicle-form-section vehicle-form-media-section">
+              <div className="vehicle-form-section-title">
+                <span>3</span>
+                <div>
+                  <b>Фото и заметка</b>
+                  <small>
+                    WebP из public/vehicles — по одному имени файла в поле
+                  </small>
+                </div>
+              </div>
+              <div className="vehicle-photo-fields">
+                {(["imageFile", "imageFile2", "imageFile3"] as const).map(
+                  (fieldName, index) => (
+                    <label key={fieldName}>
+                      Фото {index + 1} · WebP
+                      <input
+                        name={fieldName}
+                        placeholder={
+                          index === 0
+                            ? "toyota-hiace.webp"
+                            : `toyota-hiace-${index + 1}.webp`
+                        }
+                        defaultValue={
+                          vehicleFormMode === "edit"
+                            ? (selected?.[fieldName] ?? "")
+                            : ""
+                        }
+                      />
+                    </label>
+                  ),
+                )}
+              </div>
               <label>
-                VIN / номер кузова
+                Заметка
                 <input
-                  name="vinOrChassis"
-                  placeholder="JT1234567890"
+                  name="notes"
+                  placeholder="Например: номера подразделений или особенности машины"
                   defaultValue={
-                    vehicleFormMode === "edit"
-                      ? (selected?.vinOrChassis ?? "")
-                      : ""
+                    vehicleFormMode === "edit" ? (selected?.notes ?? "") : ""
                   }
                 />
               </label>
-            </div>
-            <div className="form-row three">
-              <label>
-                Год выпуска
-                <input
-                  name="year"
-                  type="number"
-                  min="1900"
-                  max={new Date().getFullYear() + 1}
-                  placeholder="2018"
-                  defaultValue={
-                    vehicleFormMode === "edit" ? (selected?.year ?? "") : ""
-                  }
-                />
-              </label>
-              <label>
-                Топливо
-                <select
-                  name="fuelType"
-                  defaultValue={
-                    vehicleFormMode === "edit" ? (selected?.fuelType ?? "") : ""
-                  }
-                >
-                  <option value="">Не указано</option>
-                  <option value="GASOLINE">Бензин</option>
-                  <option value="DIESEL">Дизель</option>
-                  <option value="HYBRID">Гибрид</option>
-                  <option value="ELECTRIC">Электро</option>
-                  <option value="OTHER">Другое</option>
-                </select>
-              </label>
-              <label>
-                Двигатель
-                <input
-                  name="engine"
-                  placeholder="2.8 D / 1GD-FTV"
-                  defaultValue={
-                    vehicleFormMode === "edit" ? (selected?.engine ?? "") : ""
-                  }
-                />
-              </label>
-            </div>
-            <div className="vehicle-photo-fields">
-              {(["imageFile", "imageFile2", "imageFile3"] as const).map(
-                (fieldName, index) => (
-                  <label key={fieldName}>
-                    Фото {index + 1} · WebP
-                    <input
-                      name={fieldName}
-                      placeholder={
-                        index === 0
-                          ? "toyota-hiace.webp"
-                          : `toyota-hiace-${index + 1}.webp`
-                      }
-                      defaultValue={
-                        vehicleFormMode === "edit"
-                          ? (selected?.[fieldName] ?? "")
-                          : ""
-                      }
-                    />
-                  </label>
-                ),
+              </section>
+              {error && (
+                <p className="catalog-error" role="alert">
+                  {error}
+                </p>
               )}
             </div>
-            <label>
-              Заметка
-              <input
-                name="notes"
-                placeholder="Необязательно"
-                defaultValue={
-                  vehicleFormMode === "edit" ? (selected?.notes ?? "") : ""
-                }
-              />
-            </label>
-            {error && (
-              <p className="catalog-error" role="alert">
-                {error}
-              </p>
-            )}
             <div className="modal-actions">
               <button
                 type="button"
@@ -1366,11 +1447,16 @@ export function TransportCatalog() {
                 Отмена
               </button>
               <button type="submit" className="primary" disabled={saving}>
-                {saving
-                  ? "Сохраняем…"
-                  : vehicleFormMode === "edit"
-                    ? "Сохранить изменения"
-                    : "Создать карточку"}
+                {saving ? (
+                  "Сохраняем…"
+                ) : (
+                  <>
+                    {vehicleFormMode === "edit" ? <Check /> : <Plus />}
+                    {vehicleFormMode === "edit"
+                      ? "Сохранить изменения"
+                      : "Создать карточку"}
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -1405,130 +1491,167 @@ export function TransportCatalog() {
                 <X />
               </button>
             </div>
-            {!editingPart && reusableParts.length > 0 && (
-              <label className="part-template-select">
-                Взять данные готовой запчасти
-                <select
-                  value={partTemplateId}
-                  onChange={(event) => setPartTemplateId(event.target.value)}
-                >
-                  <option value="">Заполнить вручную</option>
-                  {reusableParts.map(({ part, vehicleModel }) => (
-                    <option key={part.id} value={part.id}>
-                      {part.stockCode || "Без Stock Code"} · {part.descriptionRu}{" "}
-                      · {vehicleModel}
-                    </option>
-                  ))}
-                </select>
-                <small>Stock Code и описания подставятся автоматически</small>
-              </label>
-            )}
-            <label>
-              Категория
-              <select
-                name="category"
-                defaultValue={
-                  editingPart?.category ?? partTemplate?.category ?? "OTHER"
-                }
-                required
-              >
-                {partCategoryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Stock Code · необязательно
-              <input
-                name="stockCode"
-                placeholder="Оставьте пустым, если кода нет"
-                autoFocus
-                defaultValue={
-                  editingPart?.stockCode ?? partTemplate?.stockCode ?? ""
-                }
-              />
-              <small>Если кода пока нет, запчасть всё равно можно сохранить</small>
-            </label>
-            <label>
-              Описание на русском
-              <input
-                name="descriptionRu"
-                required
-                placeholder="Лампа головного света"
-                defaultValue={
-                  editingPart?.descriptionRu ??
-                  partTemplate?.descriptionRu ??
-                  ""
-                }
-              />
-            </label>
-            <label>
-              Description in English
-              <input
-                name="descriptionEn"
-                placeholder="Headlight bulb"
-                defaultValue={
-                  editingPart?.descriptionEn ??
-                  partTemplate?.descriptionEn ??
-                  ""
-                }
-              />
-            </label>
-            <div className="form-row part-number-fields">
-              <label>
-                Оригинальный номер · OEM
-                <input
-                  name="originalPartNumber"
-                  placeholder="90981-13075"
-                  defaultValue={
-                    editingPart?.originalPartNumber ??
-                    partTemplate?.originalPartNumber ??
-                    ""
-                  }
-                />
-                <small>Можно указать несколько номеров через запятую</small>
-              </label>
-              <label>
-                Номера аналогов
-                <input
-                  name="analogPartNumber"
-                  placeholder="W5W-12V, 2825"
-                  defaultValue={
-                    editingPart?.analogPartNumber ??
-                    partTemplate?.analogPartNumber ??
-                    ""
-                  }
-                />
-                <small>Подходящие дубликаты и замены</small>
-              </label>
-            </div>
-            <div className="part-photo-fields">
-              {[1, 2, 3].map((slot) => (
-                <label className="part-image-upload" key={slot}>
-                  <span>
-                    <ImageIcon />
-                    Фото {slot} · WebP
-                  </span>
-                  <input
-                    name={slot === 1 ? "image" : `image${slot}`}
-                    type="file"
-                    accept="image/webp,.webp"
-                  />
-                  {editingPart && getPartImageSlots(editingPart)[slot - 1] && (
-                    <small className="photo-uploaded-status">
-                      <Check /> Фото загружено · новый файл заменит его
-                    </small>
-                  )}
+            <div className="part-form-content">
+              {!editingPart && reusableParts.length > 0 && (
+                <label className="part-template-select">
+                  Взять данные готовой запчасти
+                  <select
+                    value={partTemplateId}
+                    onChange={(event) => setPartTemplateId(event.target.value)}
+                  >
+                    <option value="">Заполнить вручную</option>
+                    {reusableParts.map(({ part, vehicleModel }) => (
+                      <option key={part.id} value={part.id}>
+                        {part.stockCode || "Без Stock Code"} · {part.descriptionRu}{" "}
+                        · {vehicleModel}
+                      </option>
+                    ))}
+                  </select>
+                  <small>Stock Code и описания подставятся автоматически</small>
                 </label>
-              ))}
+              )}
+
+              <section className="part-form-section part-form-main">
+                <div className="part-form-section-title">
+                  <span>1</span>
+                  <div>
+                    <strong>Основные данные</strong>
+                    <small>Категория, код и понятное описание</small>
+                  </div>
+                </div>
+                <div className="form-row part-identity-fields">
+                  <label>
+                    Категория
+                    <select
+                      name="category"
+                      defaultValue={
+                        editingPart?.category ?? partTemplate?.category ?? "OTHER"
+                      }
+                      required
+                    >
+                      {partCategoryOptions.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Stock Code · необязательно
+                    <input
+                      name="stockCode"
+                      placeholder="Если кода нет — оставьте пустым"
+                      autoFocus
+                      defaultValue={
+                        editingPart?.stockCode ?? partTemplate?.stockCode ?? ""
+                      }
+                    />
+                    <small>Запчасть можно сохранить без Stock Code</small>
+                  </label>
+                </div>
+                <div className="form-row part-description-fields">
+                  <label>
+                    Описание на русском
+                    <input
+                      name="descriptionRu"
+                      required
+                      placeholder="Лампа головного света"
+                      defaultValue={
+                        editingPart?.descriptionRu ??
+                        partTemplate?.descriptionRu ??
+                        ""
+                      }
+                    />
+                  </label>
+                  <label>
+                    Description in English
+                    <input
+                      name="descriptionEn"
+                      placeholder="Headlight bulb"
+                      defaultValue={
+                        editingPart?.descriptionEn ??
+                        partTemplate?.descriptionEn ??
+                        ""
+                      }
+                    />
+                  </label>
+                </div>
+              </section>
+
+              <section className="part-form-section part-form-numbers">
+                <div className="part-form-section-title">
+                  <span>2</span>
+                  <div>
+                    <strong>Номера запчасти</strong>
+                    <small>Оригинал и подходящие замены</small>
+                  </div>
+                </div>
+                <div className="part-number-fields">
+                  <label>
+                    Оригинальный номер · OEM
+                    <input
+                      name="originalPartNumber"
+                      placeholder="90981-13075"
+                      defaultValue={
+                        editingPart?.originalPartNumber ??
+                        partTemplate?.originalPartNumber ??
+                        ""
+                      }
+                    />
+                    <small>Несколько номеров укажите через запятую</small>
+                  </label>
+                  <label>
+                    Номера аналогов
+                    <input
+                      name="analogPartNumber"
+                      placeholder="W5W-12V, 2825"
+                      defaultValue={
+                        editingPart?.analogPartNumber ??
+                        partTemplate?.analogPartNumber ??
+                        ""
+                      }
+                    />
+                    <small>Подходящие дубликаты и замены</small>
+                  </label>
+                </div>
+              </section>
+
+              <section className="part-form-section part-form-photos">
+                <div className="part-form-section-title">
+                  <span>3</span>
+                  <div>
+                    <strong>Фотографии</strong>
+                    <small>До трёх WebP-файлов, каждый не больше 5 МБ</small>
+                  </div>
+                </div>
+                <div className="part-photo-fields">
+                  {[1, 2, 3].map((slot) => (
+                    <label className="part-image-upload" key={slot}>
+                      <span>
+                        <ImageIcon />
+                        Фото {slot} · WebP
+                      </span>
+                      <input
+                        name={slot === 1 ? "image" : `image${slot}`}
+                        type="file"
+                        accept="image/webp,.webp"
+                      />
+                      {editingPart && getPartImageSlots(editingPart)[slot - 1] && (
+                        <small className="photo-uploaded-status">
+                          <Check /> Фото загружено · новый файл заменит его
+                        </small>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </section>
+
+              {error && (
+                <p className="catalog-error" role="alert">
+                  {error}
+                </p>
+              )}
             </div>
-            {error && (
-              <p className="catalog-error" role="alert">
-                {error}
-              </p>
-            )}
             <div className="modal-actions">
               <button
                 type="button"

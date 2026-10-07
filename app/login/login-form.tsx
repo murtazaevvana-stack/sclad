@@ -21,7 +21,7 @@ export function LoginForm() {
     return (
       <form action={resetAction} className="login-form">
         <p className="login-helper">
-          Введите email владельца. Neon отправит одноразовую ссылку, по которой можно задать новый пароль.
+          Введите email владельца. Система отправит одноразовую ссылку для создания нового пароля.
         </p>
 
         <label htmlFor="reset-email">Email</label>
@@ -47,7 +47,7 @@ export function LoginForm() {
 
   return (
     <form action={action} className="login-form">
-      <label htmlFor="email">Email</label>
+      <label htmlFor="email">Логин</label>
       <div className="login-input">
         <Mail />
         <input id="email" name="email" type="email" autoComplete="email" placeholder="name@example.com" required autoFocus />

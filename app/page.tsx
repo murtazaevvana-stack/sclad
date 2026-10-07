@@ -6,7 +6,6 @@ import {
   Building2,
   ContactRound,
   Check,
-  CarFront,
   BookOpen,
   ChevronDown,
   Clock3,
@@ -386,9 +385,6 @@ export default function Home() {
       <div className="app-shell">
         <aside className={`sidebar ${mobile ? "open" : ""}`}>
           <div className="brand">
-            <span className="brand-mark">
-              <CarFront />
-            </span>
             <span className="brand-copy">
               <b>Василий Гудомаров</b>
               <small>Личный складской кабинет</small>
@@ -478,12 +474,12 @@ export default function Home() {
             >
               <Menu />
             </button>
-            <div className="breadcrumb">
-              <span className="eyebrow">ОПЕРАЦИОННЫЙ ЦЕНТР</span>
+            <div className="breadcrumb" key={section}>
+              <span className="eyebrow">СКЛАДСКОЙ КОНТРОЛЬ</span>
               <h1>
                 <b>{sectionLabel}</b>
-                <span>/</span>
-                {heading}
+                <span aria-hidden="true">•</span>
+                <strong>{heading}</strong>
               </h1>
             </div>
             <div className="header-actions">

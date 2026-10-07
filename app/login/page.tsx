@@ -1,4 +1,4 @@
-import { Boxes, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { auth } from '@/lib/auth/server'
@@ -22,11 +22,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="login-page">
       <section className="login-card">
-        <div className="login-brand"><Boxes /><span>Florly Warehouse</span></div>
+        <div className="login-owner">
+          <strong>Василий Гудомаров</strong>
+        </div>
         <div className="login-heading">
           <span className="login-security"><ShieldCheck /> Защищённый доступ</span>
           <h1>Вход в кабинет</h1>
-          <p>Управление материалами, Batch и сроками годности.</p>
+          <p>Личный доступ к складскому учёту, материалам и каталогам.</p>
         </div>
         {password === 'updated' && <p className="login-success" role="status">Пароль сохранён. Теперь войдите в кабинет.</p>}
         <LoginForm />
