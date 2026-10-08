@@ -29,7 +29,6 @@ export function RainbowCursor() {
 
     const points: TrailPoint[] = [];
     let animationFrame = 0;
-    let hue = 205;
     let pixelRatio = 1;
 
     const resize = () => {
@@ -67,25 +66,24 @@ export function RainbowCursor() {
         );
         const offsetX = (-(current.y - previous.y) / distance) * 2.5;
         const offsetY = ((current.x - previous.x) / distance) * 2.5;
-        const lineWidth = 1.3 + progress * 2.7;
+        const lineWidth = 1.05 + progress * 2.15;
 
         context.beginPath();
         context.moveTo(previous.x - offsetX, previous.y - offsetY);
         context.lineTo(current.x - offsetX, current.y - offsetY);
-        context.strokeStyle = `hsla(${(hue + index * 20) % 360}, 92%, 56%, ${life * 0.82})`;
+        context.strokeStyle = `rgba(38, 105, 211, ${life * 0.7})`;
         context.lineWidth = lineWidth;
         context.stroke();
 
         context.beginPath();
         context.moveTo(previous.x + offsetX, previous.y + offsetY);
         context.lineTo(current.x + offsetX, current.y + offsetY);
-        context.strokeStyle = `hsla(${(hue + 145 + index * 20) % 360}, 92%, 58%, ${life * 0.76})`;
+        context.strokeStyle = `rgba(52, 190, 220, ${life * 0.62})`;
         context.lineWidth = lineWidth;
         context.stroke();
       }
 
       if (points.length > 0) {
-        hue = (hue + 2.2) % 360;
         animationFrame = window.requestAnimationFrame(draw);
       } else {
         animationFrame = 0;

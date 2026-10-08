@@ -267,6 +267,10 @@ export function ConsumerCatalog({
 
   return (
     <>
+      <section
+        className="consumer-workspace"
+        data-warehouse={warehouseCode}
+      >
       <div className="page-intro consumer-intro">
         <div>
           <span className="eyebrow">ПОСТОЯННЫЙ КАТАЛОГ · {displayName}</span>
@@ -393,6 +397,7 @@ export function ConsumerCatalog({
           </table>
         </div>
       )}
+      </section>
 
       {selected && (
         <div className="drawer-backdrop" onClick={() => setSelectedId(null)}>

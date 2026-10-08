@@ -937,7 +937,11 @@ export function TransportCatalog() {
             ) : visibleParts.length > 0 ? (
               <div className="parts-list">
                 {renderedParts.map((part) => (
-                  <article key={part.id} className="part-row">
+                  <article
+                    key={part.id}
+                    className="part-row"
+                    data-category={part.category}
+                  >
                     <button
                       type="button"
                       className={`part-thumbnail ${part.hasImage ? "has-image" : ""}`}

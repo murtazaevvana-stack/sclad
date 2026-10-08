@@ -10,6 +10,7 @@ import {
   ChevronDown,
   Clock3,
   Filter,
+  FileText,
   ImageIcon,
   LogOut,
   Menu,
@@ -402,6 +403,7 @@ export default function Home() {
               <button
                 className={`nav-item ${section === x ? "active" : ""}`}
                 key={x}
+                data-section={x}
                 onClick={() => {
                   setSection(x);
                   setFilter("Все статусы");
@@ -424,6 +426,7 @@ export default function Home() {
               <button
                 className={`nav-item ${section === x ? "active" : ""}`}
                 key={x}
+                data-section={x}
                 onClick={() => {
                   setSection(x);
                   setMobile(false);
@@ -437,6 +440,7 @@ export default function Home() {
             <p className="nav-label catalog-nav-label">СПРАВОЧНИКИ</p>
             <button
               className={`nav-item ${section === "COST_CENTERS" ? "active" : ""}`}
+              data-section="COST_CENTERS"
               onClick={() => {
                 setSection("COST_CENTERS");
                 setMobile(false);
@@ -448,6 +452,7 @@ export default function Home() {
             </button>
             <button
               className={`nav-item ${section === "CONTACTS" ? "active" : ""}`}
+              data-section="CONTACTS"
               onClick={() => {
                 setSection("CONTACTS");
                 setMobile(false);
@@ -780,10 +785,15 @@ export default function Home() {
                       </small>
                     </div>
                   </div>
-                  <span className="panel-live">
-                    <i />
-                    Актуальные данные
-                  </span>
+                  <div className="panel-head-meta">
+                    <span className="panel-documents-note">
+                      <FileText /> Фото и PDF — в карточке
+                    </span>
+                    <span className="panel-live">
+                      <i />
+                      Актуальные данные
+                    </span>
+                  </div>
                 </div>
                 <div className="table-wrap">
                   {rows.length ? (
@@ -875,19 +885,17 @@ export default function Home() {
                                   <span>{(row as Material).unit}</span>
                                 </b>
                               </td>
-                              <td>
+                              <td className="expiry-date-cell">
                                 <b>{(row as Material).expiry}</b>
                               </td>
-                              <td
-                                className={
-                                  daysLeft((row as Material).expiry) < 0
-                                    ? "critical remaining"
-                                    : "remaining"
-                                }
-                              >
-                                {daysLeft((row as Material).expiry) < 0
-                                  ? `${Math.abs(daysLeft((row as Material).expiry))} дн. просрочено`
-                                  : `${daysLeft((row as Material).expiry)} дней`}
+                              <td className="remaining">
+                                <span
+                                  className={`remaining-value ${status(daysLeft((row as Material).expiry))[1]}`}
+                                >
+                                  {daysLeft((row as Material).expiry) < 0
+                                    ? `${Math.abs(daysLeft((row as Material).expiry))} дн. просрочено`
+                                    : `${daysLeft((row as Material).expiry)} дней`}
+                                </span>
                               </td>
                               <td>
                                 <span
