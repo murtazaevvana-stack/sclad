@@ -6,6 +6,8 @@ import {
   Building2,
   ContactRound,
   Check,
+  ClipboardList,
+  CircleAlert,
   BookOpen,
   ChevronDown,
   Clock3,
@@ -28,6 +30,8 @@ import { TransportCatalog } from "@/components/transport-catalog";
 import { MaterialDocuments } from "@/components/material-documents";
 import { CostCenters } from "@/components/cost-centers";
 import { Contacts } from "@/components/contacts";
+import { Tasks } from "@/components/tasks";
+import { CriticalMaterials } from "@/components/critical-materials";
 import {
   ConsumerCatalog,
   type ConsumerWarehouseCode,
@@ -35,7 +39,7 @@ import {
 
 type StorageSection = "K301" | "K411";
 type Section =
-  StorageSection | "K506" | ConsumerWarehouseCode | "COST_CENTERS" | "CONTACTS";
+  StorageSection | "K506" | ConsumerWarehouseCode | "COST_CENTERS" | "CONTACTS" | "TASKS" | "CRITICAL_MATERIALS";
 type Material = {
   id: string;
   materialId: string;
@@ -51,7 +55,10 @@ type Material = {
   hasImage: boolean;
   imageSlots: [boolean, boolean, boolean];
   updatedAt: string;
+  isCritical?: boolean;
+  criticalMinimum?: number | null;
 };
+type TaskNotification = { id: string; type: "REMINDER" | "OVERDUE"; createdAt: string; task: { id: string; title: string; status: string } };
 type Transport = {
   vehicle: string;
   plate: string;
@@ -137,6 +144,7 @@ export default function Home() {
     number | null
   >(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [taskNotifications, setTaskNotifications] = useState<TaskNotification[]>([]);
   const loadedWarehouses = useRef(new Set<StorageSection>());
   const warehouseRequests = useRef(
     new Map<StorageSection, Promise<Material[]>>(),
@@ -148,6 +156,8 @@ export default function Home() {
   const isStorage = section === "K301" || section === "K411";
   const isCostCenters = section === "COST_CENTERS";
   const isContacts = section === "CONTACTS";
+  const isTasks = section === "TASKS";
+  const isCriticalMaterials = section === "CRITICAL_MATERIALS";
   const inventorySection: StorageSection = isStorage ? section : "K301";
   const sectionLabel =
     section === "SELLENO"
@@ -156,7 +166,34 @@ export default function Home() {
         ? "Справочники"
         : section === "CONTACTS"
           ? "Справочники"
-          : section;
+          : section === "TASKS"
+            ? "Личный раздел"
+            : section === "CRITICAL_MATERIALS"
+              ? "Складской контроль"
+            : section;
+
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    fetch("/api/tasks/notifications", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() as Promise<TaskNotification[]> : [])
+      .then(setTaskNotifications)
+      .catch(() => undefined);
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    const refreshCritical = () => {
+      for (const code of ["K301", "K411"] as const) loadedWarehouses.current.delete(code);
+      const current = section;
+      if (current === "K301" || current === "K411") {
+        fetch(`/api/inventory?warehouse=${current}`, { cache: "no-store" })
+          .then((response) => response.ok ? response.json() as Promise<Material[]> : null)
+          .then((data) => { if (data) { setInventory((items) => ({ ...items, [current]: data })); loadedWarehouses.current.add(current); } })
+          .catch(() => undefined);
+      }
+    };
+    window.addEventListener("sclad:critical-updated", refreshCritical);
+    return () => window.removeEventListener("sclad:critical-updated", refreshCritical);
+  }, [section]);
 
   useEffect(() => {
     if (section !== "K301" && section !== "K411") return;
@@ -267,6 +304,10 @@ export default function Home() {
       ? "Центры затрат"
       : isContacts
         ? "Контакты"
+        : isTasks
+          ? "Мои задачи"
+          : isCriticalMaterials
+            ? "Критические материалы"
         : isConsumerCatalog
           ? "Постоянные материалы"
           : section === "K301"
@@ -462,6 +503,25 @@ export default function Home() {
               <span>Контакты</span>
               <small>Почта и телефоны</small>
             </button>
+            <p className="nav-label catalog-nav-label">ЛИЧНОЕ</p>
+            <button
+              className={`nav-item ${section === "TASKS" ? "active" : ""}`}
+              data-section="TASKS"
+              onClick={() => { setSection("TASKS"); setMobile(false); }}
+            >
+              <ClipboardList />
+              <span>Мои задачи</span>
+              <small>Поручения</small>
+            </button>
+            <button
+              className={`nav-item ${section === "CRITICAL_MATERIALS" ? "active" : ""}`}
+              data-section="CRITICAL_MATERIALS"
+              onClick={() => { setSection("CRITICAL_MATERIALS"); setMobile(false); }}
+            >
+              <CircleAlert />
+              <span>Критические</span>
+              <small>Материалы</small>
+            </button>
           </nav>
           <div className="sidebar-foot">
             <i />
@@ -505,11 +565,11 @@ export default function Home() {
                 onClick={() => setNotificationsOpen((current) => !current)}
               >
                 <Bell />
-                {expiryNotifications.length > 0 && (
+                {expiryNotifications.length + taskNotifications.length > 0 && (
                   <span className="notification-count">
-                    {expiryNotifications.length > 99
+                    {expiryNotifications.length + taskNotifications.length > 99
                       ? "99+"
-                      : expiryNotifications.length}
+                      : expiryNotifications.length + taskNotifications.length}
                   </span>
                 )}
               </button>
@@ -578,6 +638,29 @@ export default function Home() {
                       </div>
                     )}
                   </div>
+                  {taskNotifications.length > 0 && (
+                    <>
+                      <div className="task-notification-heading">
+                        <b>Напоминания по задачам</b>
+                        <button type="button" onClick={() => {
+                          fetch("/api/tasks/notifications", { method: "PATCH" }).then(() => setTaskNotifications([])).catch(() => undefined);
+                        }}>Прочитать</button>
+                      </div>
+                      <div className="notification-list task-notification-list">
+                        {taskNotifications.map((notification) => (
+                          <button key={notification.id} onClick={() => {
+                            setSection("TASKS");
+                            setNotificationsOpen(false);
+                            setMobile(false);
+                          }}>
+                            <span className={`notification-marker ${notification.type === "OVERDUE" ? "urgent" : ""}`} />
+                            <span><b>{notification.task.title}</b><small>{notification.type === "OVERDUE" ? "Задача просрочена" : "Настало время напоминания"}</small></span>
+                            <strong>{new Intl.DateTimeFormat("ru-RU", { timeZone: "Asia/Oral", dateStyle: "short", timeStyle: "short" }).format(new Date(notification.createdAt))}</strong>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
               <form action={logoutAction}>
@@ -592,6 +675,8 @@ export default function Home() {
             </div>
           </header>
           <div className="content">
+            {isTasks && <Tasks />}
+            {isCriticalMaterials && <CriticalMaterials />}
             {isTransport && <TransportCatalog />}
             {isCostCenters && <CostCenters />}
             {isContacts && <Contacts />}
@@ -603,7 +688,7 @@ export default function Home() {
             )}
             <div
               className={`${
-                isTransport || isConsumerCatalog || isCostCenters || isContacts
+                isTransport || isConsumerCatalog || isCostCenters || isContacts || isTasks || isCriticalMaterials
                   ? "legacy-content-hidden"
                   : ""
               } ${isStorage ? "inventory-workspace" : ""}`}
@@ -861,6 +946,9 @@ export default function Home() {
                                     <small className="material-category">
                                       {(row as Material).category}
                                     </small>
+                                    {(row as Material).isCritical && (
+                                      <small className="critical-inline-badge">КРИТИЧЕСКИЙ</small>
+                                    )}
                                     {(row as Material).descriptionEn && (
                                       <small className="material-description-en">
                                         {(row as Material).descriptionEn}
@@ -1143,6 +1231,9 @@ export default function Home() {
                   <h2>
                     {"name" in selected ? selected.name : selected.vehicle}
                   </h2>
+                  {"batch" in selected && selected.isCritical && (
+                    <span className="critical-inline-badge detail-critical-badge">КРИТИЧЕСКИЙ МАТЕРИАЛ · МИНИМУМ {selected.criticalMinimum ?? "—"} {selected.unit}</span>
+                  )}
                   {"descriptionEn" in selected && selected.descriptionEn && (
                     <p className="detail-description-en">
                       {selected.descriptionEn}

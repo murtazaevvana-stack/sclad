@@ -64,6 +64,23 @@ enum MaterialDocumentType {
   OTHER
 }
 
+enum UserTaskPriority {
+  NORMAL
+  IMPORTANT
+  URGENT
+}
+
+enum UserTaskStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+}
+
+enum UserTaskNotificationType {
+  REMINDER
+  OVERDUE
+}
+
 model Warehouse {
   id        String        @id @default(uuid()) @db.Uuid
   code      String        @unique @db.VarChar(20)
@@ -120,6 +137,7 @@ model WarehouseMaterial {
   note        String?  @db.VarChar(500)
   minQuantity Decimal? @db.Decimal(14, 3)
   maxQuantity Decimal? @db.Decimal(14, 3)
+  isCritical  Boolean  @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -128,6 +146,39 @@ model WarehouseMaterial {
 
   @@id([warehouseId, materialId])
   @@index([materialId])
+}
+
+model UserTask {
+  id          String           @id @default(uuid()) @db.Uuid
+  ownerId     String           @db.VarChar(100)
+  title       String           @db.VarChar(200)
+  description String?          @db.Text
+  priority    UserTaskPriority @default(NORMAL)
+  status      UserTaskStatus   @default(NEW)
+  dueAt       DateTime?        @db.Timestamptz(3)
+  reminderAt  DateTime?        @db.Timestamptz(3)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  notifications UserTaskNotification[]
+
+  @@index([ownerId, status, dueAt])
+  @@index([ownerId, updatedAt])
+}
+
+model UserTaskNotification {
+  id        String                   @id @default(uuid()) @db.Uuid
+  taskId    String                   @db.Uuid
+  ownerId   String                   @db.VarChar(100)
+  type      UserTaskNotificationType
+  dedupeKey String                   @unique @db.VarChar(180)
+  createdAt DateTime                 @default(now()) @db.Timestamptz(3)
+  readAt    DateTime?                @db.Timestamptz(3)
+
+  task UserTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, readAt, createdAt])
+  @@index([taskId, createdAt])
 }
 
 model InventoryBatch {
@@ -267,9 +318,8 @@ model Contact {
   @@index([updatedAt])
 }
 
-
-/*
-  git add .
-  git commit -m "update mySite"
-  git push
-*/
+/**
+ * git add .
+ * git commit -m "update mySite"
+ * git push
+ */

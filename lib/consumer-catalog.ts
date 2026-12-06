@@ -80,6 +80,7 @@ export function serializeCatalogMaterial(item: {
   note: string | null;
   minQuantity: { toString(): string } | null;
   maxQuantity: { toString(): string } | null;
+  isCritical: boolean;
   updatedAt: Date;
   material: {
     stockCode: string;
@@ -103,6 +104,7 @@ export function serializeCatalogMaterial(item: {
       item.minQuantity === null ? null : Number(item.minQuantity.toString()),
     maxQuantity:
       item.maxQuantity === null ? null : Number(item.maxQuantity.toString()),
+    isCritical: item.isCritical,
     note: item.note,
     updatedAt: (item.updatedAt > item.material.updatedAt
       ? item.updatedAt

@@ -48,8 +48,20 @@ export async function getCachedInventory(warehouseCode: string) {
     include: { material: { include: { category: true } } },
     orderBy: [{ expiryDate: "asc" }, { createdAt: "desc" }],
   });
+  const criticalMaterials = await prisma.warehouseMaterial.findMany({
+    where: { warehouse: { code: warehouseCode }, isCritical: true },
+    select: { materialId: true, minQuantity: true },
+  });
+  const criticalByMaterial = new Map(criticalMaterials.map((item) => [
+    item.materialId,
+    item.minQuantity === null ? null : Number(item.minQuantity.toString()),
+  ]));
 
-  return batches.map(serializeInventoryBatch);
+  return batches.map((batch) => ({
+    ...serializeInventoryBatch(batch),
+    isCritical: criticalByMaterial.has(batch.material.id),
+    criticalMinimum: criticalByMaterial.get(batch.material.id) ?? null,
+  }));
 }
 
 export async function getCachedVehicles() {

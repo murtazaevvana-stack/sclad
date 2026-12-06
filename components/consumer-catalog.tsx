@@ -25,6 +25,7 @@ type CatalogMaterial = {
   hasImage: boolean;
   minQuantity: number | null;
   maxQuantity: number | null;
+  isCritical: boolean;
   note: string | null;
   updatedAt: string;
 };
@@ -34,6 +35,10 @@ const catalogRequests = new Map<
   ConsumerWarehouseCode,
   Promise<CatalogMaterial[]>
 >();
+
+export function invalidateConsumerCatalogMemoryCache() {
+  catalogMemoryCache.clear();
+}
 
 async function readError(response: Response) {
   const payload = (await response.json().catch(() => null)) as {
@@ -368,6 +373,7 @@ export function ConsumerCatalog({
                     <code className="consumer-table-code">
                       {material.stockCode}
                     </code>
+                    {material.isCritical && <span className="critical-inline-badge">КРИТИЧЕСКИЙ</span>}
                   </td>
                   <td className="consumer-table-description">
                     <b>{material.descriptionRu}</b>
@@ -448,6 +454,10 @@ export function ConsumerCatalog({
               <div>
                 <span>Категория</span>
                 <b>{selected.category}</b>
+              </div>
+              <div>
+                <span>Важность</span>
+                <b>{selected.isCritical ? <span className="critical-inline-badge">КРИТИЧЕСКИЙ</span> : "Обычный материал"}</b>
               </div>
               <div>
                 <span>Единица</span>
