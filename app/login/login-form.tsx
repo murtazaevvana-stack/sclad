@@ -1,39 +1,77 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, type FormEvent } from 'react'
 import { LockKeyhole, Mail } from 'lucide-react'
-import {
-  loginAction,
-  requestPasswordResetAction,
-  type LoginState,
-  type PasswordResetRequestState,
-} from './actions'
+import { createAuthClient } from '@neon/auth/next'
+import { loginAction, type LoginState } from './actions'
 
 const initialState: LoginState = { error: null }
-const initialResetState: PasswordResetRequestState = { error: null, sent: false }
+const authClient = createAuthClient()
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, initialState)
   const [resetMode, setResetMode] = useState(false)
-  const [resetState, resetAction, resetPending] = useActionState(requestPasswordResetAction, initialResetState)
+  const [resetEmail, setResetEmail] = useState('gudomarovva@gmail.com')
+  const [resetPending, setResetPending] = useState(false)
+  const [resetError, setResetError] = useState<string | null>(null)
+  const [resetSent, setResetSent] = useState(false)
+
+  async function handlePasswordReset(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setResetError(null)
+
+    const email = resetEmail.trim().toLowerCase()
+    if (!email) {
+      setResetError('Введите email владельца.')
+      return
+    }
+
+    setResetPending(true)
+    try {
+      const result = await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+
+      if (result.error) {
+        setResetError('Не удалось отправить письмо. Попробуйте ещё раз позже.')
+        return
+      }
+
+      setResetSent(true)
+    } catch {
+      setResetError('Не удалось отправить письмо. Проверьте подключение и попробуйте ещё раз.')
+    } finally {
+      setResetPending(false)
+    }
+  }
 
   if (resetMode) {
     return (
-      <form action={resetAction} className="login-form">
+      <form onSubmit={handlePasswordReset} className="login-form">
         <p className="login-helper">
-          Введите email владельца. Система отправит одноразовую ссылку для создания нового пароля.
+          Введите email владельца. Neon отправит ссылку для создания нового пароля.
         </p>
 
         <label htmlFor="reset-email">Email</label>
         <div className="login-input">
           <Mail />
-          <input id="reset-email" name="email" type="email" autoComplete="email" placeholder="name@example.com" required autoFocus />
+          <input
+            id="reset-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            value={resetEmail}
+            onChange={(event) => setResetEmail(event.target.value)}
+            required
+            autoFocus
+          />
         </div>
 
-        {resetState.error && <p className="login-error" role="alert">{resetState.error}</p>}
-        {resetState.sent && <p className="login-success" role="status">Письмо отправлено. Проверьте также папку «Спам».</p>}
+        {resetError && <p className="login-error" role="alert">{resetError}</p>}
+        {resetSent && <p className="login-success" role="status">Письмо отправлено. Проверьте также папку «Спам».</p>}
 
-        {!resetState.sent && (
+        {!resetSent && (
           <button type="submit" disabled={resetPending}>
             {resetPending ? 'Отправляем…' : 'Получить ссылку'}
           </button>
