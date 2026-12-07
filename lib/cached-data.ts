@@ -17,6 +17,8 @@ export function inventoryCacheTag(warehouseCode: string) {
 export const vehiclesCacheTag = "vehicles";
 export const costCentersCacheTag = "cost-centers";
 export const contactsCacheTag = "contacts";
+export const warehouseDirectoryCacheTag = "warehouse-directory";
+export const sapApproversCacheTag = "sap-approvers";
 
 export function materialDocumentsCacheTag(materialId: string) {
   return `material-documents:${materialId}`;
@@ -103,6 +105,34 @@ export async function getCachedContacts() {
   return contacts.map((contact) => ({
     ...contact,
     updatedAt: contact.updatedAt.toISOString(),
+  }));
+}
+
+export async function getCachedWarehouseDirectory() {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(warehouseDirectoryCacheTag);
+  const entries = await prisma.warehouseDirectoryEntry.findMany({
+    orderBy: [{ code: "asc" }],
+  });
+  return entries.map((entry) => ({
+    ...entry,
+    updatedAt: entry.updatedAt.toISOString(),
+  }));
+}
+
+export async function getCachedSapApprovers() {
+  "use cache";
+
+  cacheLife(inventoryCacheProfile);
+  cacheTag(sapApproversCacheTag);
+  const approvers = await prisma.sapApprover.findMany({
+    orderBy: [{ employeeName: "asc" }],
+  });
+  return approvers.map((approver) => ({
+    ...approver,
+    updatedAt: approver.updatedAt.toISOString(),
   }));
 }
 

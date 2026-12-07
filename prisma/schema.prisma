@@ -318,6 +318,33 @@ model Contact {
   @@index([updatedAt])
 }
 
+model WarehouseDirectoryEntry {
+  id               String   @id @default(uuid()) @db.Uuid
+  code             String   @unique @db.VarChar(40)
+  name             String   @db.VarChar(180)
+  supervisorName   String?  @db.VarChar(160)
+  supervisorEmail  String?  @db.VarChar(254)
+  responsibleName  String?  @db.VarChar(160)
+  responsibleEmail String?  @db.VarChar(254)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([name])
+  @@index([updatedAt])
+}
+
+model SapApprover {
+  id            String   @id @default(uuid()) @db.Uuid
+  employeeName  String   @db.VarChar(180)
+  sapAccount    String   @unique @db.VarChar(120)
+  approvalScope String?  @db.VarChar(240)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([employeeName])
+  @@index([updatedAt])
+}
+
 /**
  * git add .
  * git commit -m "update mySite"

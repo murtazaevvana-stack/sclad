@@ -1042,6 +1042,113 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   }
 }
 
+/* Keep Stock Codes whole in the narrow K315/K316 table viewport. */
+.consumer-workspace .consumer-table th:nth-child(2),
+.consumer-workspace .consumer-table td:nth-child(2) {
+  width: 142px;
+  min-width: 142px;
+}
+
+.consumer-workspace .consumer-table-code {
+  display: inline-flex;
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* Warehouse contacts directory */
+.warehouse-directory-intro { margin-bottom: 24px; }
+.warehouse-directory-search { min-height: 52px; margin-bottom: 18px; }
+.warehouse-directory-panel { overflow: hidden; border: 1px solid #dfe7f1; border-radius: 15px; background: #fff; box-shadow: 0 9px 28px #172b4809; }
+.warehouse-directory-panel-head { display: flex; align-items: center; gap: 11px; padding: 15px 17px; border-bottom: 1px solid #e6ebf2; }
+.warehouse-directory-panel-head > span { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #d7e5fb; border-radius: 10px; background: #edf5ff; color: #2468d5; }
+.warehouse-directory-panel-head svg { width: 18px; }
+.warehouse-directory-panel-head > div { display: flex; flex-direction: column; gap: 3px; }
+.warehouse-directory-panel-head b { color: #18283f; font-size: 13px; }
+.warehouse-directory-panel-head small { color: #7a889b; font-size: 10px; }
+.warehouse-directory-table-wrap { overflow-x: auto; }
+.warehouse-directory-table { width: 100%; min-width: 850px; border-collapse: collapse; }
+.warehouse-directory-table th { padding: 13px 17px; border-bottom: 1px solid #e8edf3; background: #f8fafc; color: #6d7c91; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-align: left; }
+.warehouse-directory-table td { padding: 15px 17px; border-top: 1px solid #edf1f5; color: #26384f; font-size: 12px; vertical-align: middle; }
+.warehouse-directory-table tbody tr { cursor: pointer; transition: background-color .14s ease; }
+.warehouse-directory-table tbody tr:hover { background: #f7faff; }
+.warehouse-directory-table td:first-child { width: 130px; }
+.warehouse-directory-table td:first-child code, .warehouse-directory-code { display: inline-flex; width: fit-content; padding: 7px 10px; border: 1px solid #d4e3fa; border-radius: 8px; background: #f0f6ff; color: #155ec5; font-family: "Cascadia Code", Consolas, monospace; font-size: 13px; font-weight: 850; }
+.warehouse-directory-table td:nth-child(2) b { color: #1c2e46; font-size: 13px; font-weight: 750; }
+.warehouse-directory-person { display: flex; align-items: flex-start; gap: 8px; color: #40536c; line-height: 1.45; }
+.warehouse-directory-person > svg { width: 15px; height: 15px; margin-top: 1px; flex: 0 0 15px; color: #6e85a4; }
+.warehouse-directory-person > span { display: grid; gap: 3px; }
+.warehouse-directory-person small { color: #718198; font-size: 11px; overflow-wrap: anywhere; }
+.warehouse-directory-table td:last-child { width: 42px; color: #8090a5; }
+.warehouse-directory-table td:last-child svg { width: 15px; }
+.warehouse-directory-details { width: min(520px, 100%); }
+.warehouse-directory-code { display: flex; margin: 22px 0 10px; font-size: 18px; }
+.warehouse-directory-details h2 { margin: 0 0 24px; font-size: 27px; }
+.warehouse-directory-detail-block { display: grid; gap: 7px; margin-bottom: 12px; padding: 17px; border: 1px solid #e0e7f0; border-radius: 12px; background: #f8fafc; }
+.warehouse-directory-detail-block > span { color: #73839a; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.warehouse-directory-detail-block > b { color: #1c2e46; font-size: 14px; }
+.warehouse-directory-detail-block > a { display: inline-flex; width: fit-content; align-items: center; gap: 7px; color: #1d62bf; font-size: 12px; text-decoration: none; overflow-wrap: anywhere; }
+.warehouse-directory-detail-block > a svg { width: 14px; height: 14px; flex: 0 0 14px; }
+.warehouse-directory-details .detail-actions { display: flex; gap: 10px; margin-top: 24px; }
+.warehouse-directory-details .delete-link { display: inline-flex; align-items: center; gap: 6px; color: #b94f5b; }
+.warehouse-directory-form { width: min(760px, calc(100% - 32px)); }
+.warehouse-directory-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.warehouse-directory-form-grid label { display: flex; min-width: 0; flex-direction: column; gap: 7px; margin-bottom: 16px; color: #30435d; font-size: 12px; font-weight: 700; }
+.warehouse-directory-form-grid input { width: 100%; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid #d9e2ed; border-radius: 9px; outline-color: #3477d5; background: #f8fafc; color: #1a2b42; font-size: 14px; }
+.warehouse-directory-form-section { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; padding-top: 15px; border-top: 1px solid #e7ecf2; color: #293c55; font-size: 13px; }
+.warehouse-directory-form-section svg { width: 16px; height: 16px; color: #286bcf; }
+.dark .warehouse-directory-panel { border-color: var(--border); background: var(--card); }
+.dark .warehouse-directory-panel-head { border-color: var(--border); }
+.dark .warehouse-directory-panel-head b,.dark .warehouse-directory-table td:nth-child(2) b,.dark .warehouse-directory-detail-block > b { color: var(--foreground); }
+.dark .warehouse-directory-table th,.dark .warehouse-directory-detail-block { border-color: var(--border); background: #101925; }
+.dark .warehouse-directory-table td { border-color: var(--border); color: var(--foreground); }
+.dark .warehouse-directory-form-grid label,.dark .warehouse-directory-form-section { color: var(--foreground); }
+.dark .warehouse-directory-form-grid input { border-color: var(--border); background: #101925; color: var(--foreground); }
+@media (max-width: 700px) {
+  .warehouse-directory-form-grid { grid-template-columns: 1fr; gap: 0; }
+  .warehouse-directory-details { padding-inline: 20px; }
+  .warehouse-directory-details .detail-actions { align-items: stretch; flex-direction: column; }
+}
+
+/* Personal index for SAP approval accounts */
+.sap-approvers-intro { margin-bottom: 24px; }
+.sap-approvers-search { min-height: 52px; margin-bottom: 18px; }
+.sap-approvers-panel { overflow: hidden; border: 1px solid #dfe7f1; border-radius: 15px; background: #fff; box-shadow: 0 9px 28px #172b4809; }
+.sap-approvers-panel-head { display: flex; align-items: center; gap: 11px; padding: 15px 17px; border-bottom: 1px solid #e6ebf2; }
+.sap-approvers-panel-head > span { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #d7e5fb; border-radius: 10px; background: #edf5ff; color: #2468d5; }
+.sap-approvers-panel-head svg { width: 18px; }
+.sap-approvers-panel-head > div { display: flex; flex-direction: column; gap: 3px; }
+.sap-approvers-panel-head b { color: #18283f; font-size: 13px; }
+.sap-approvers-panel-head small { color: #7a889b; font-size: 10px; }
+.sap-approvers-table-wrap { overflow-x: auto; }
+.sap-approvers-table { width: 100%; min-width: 720px; border-collapse: collapse; }
+.sap-approvers-table th { padding: 13px 17px; border-bottom: 1px solid #e8edf3; background: #f8fafc; color: #6d7c91; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-align: left; }
+.sap-approvers-table td { padding: 14px 17px; border-top: 1px solid #edf1f5; color: #40536c; font-size: 12px; vertical-align: middle; }
+.sap-approvers-table tbody tr:hover { background: #f7faff; }
+.sap-approvers-table td:first-child b { color: #1c2e46; font-size: 13px; font-weight: 750; }
+.sap-account-copy { display: inline-flex; min-height: 36px; align-items: center; gap: 9px; padding: 0 10px; border: 1px solid #d6e3f5; border-radius: 8px; background: #f3f7fd; color: #155ec5; }
+.sap-account-copy:hover { border-color: #a8c4eb; background: #eaf2ff; }
+.sap-account-copy code { color: inherit; font-family: "Cascadia Code", Consolas, monospace; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.sap-account-copy svg { width: 14px; height: 14px; }
+.sap-approver-actions { width: 96px; white-space: nowrap; }
+.sap-approver-actions .icon-btn { display: inline-grid; width: 34px; height: 34px; margin-left: 5px; border: 1px solid #e0e7f0; border-radius: 8px; background: #fff; color: #63758d; }
+.sap-approver-actions .icon-btn svg { width: 15px; height: 15px; }
+.sap-approver-actions .sap-approver-delete { color: #a95a64; }
+.sap-approver-form { width: min(640px, calc(100% - 32px)); }
+.sap-approver-form > label { display: flex; flex-direction: column; gap: 7px; margin-bottom: 17px; color: #30435d; font-size: 12px; font-weight: 700; }
+.sap-approver-form > label input { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid #d9e2ed; border-radius: 9px; outline-color: #3477d5; background: #f8fafc; color: #1a2b42; font-size: 14px; }
+.dark .sap-approvers-panel { border-color: var(--border); background: var(--card); }
+.dark .sap-approvers-panel-head { border-color: var(--border); }
+.dark .sap-approvers-panel-head b,.dark .sap-approvers-table td:first-child b { color: var(--foreground); }
+.dark .sap-approvers-table th { border-color: var(--border); background: #101925; }
+.dark .sap-approvers-table td { border-color: var(--border); color: var(--foreground); }
+.dark .sap-account-copy,.dark .sap-approver-actions .icon-btn,.dark .sap-approver-form > label input { border-color: var(--border); background: #101925; color: var(--foreground); }
+.dark .sap-account-copy code { color: #9ec5ff; }
+.dark .sap-approver-form > label { color: var(--foreground); }
+@media (max-width: 700px) { .sap-approver-form { padding: 22px; } }
+
 /* K506 part editor: wide, readable and compact on desktop. */
 .modal-backdrop > .part-form {
   width: min(1120px, calc(100vw - 40px));
@@ -4773,9 +4880,26 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   }
 }
 
-/* Only the active overlay may scroll. */
+/* Keep scrolling available without drawing native scrollbar rails. */
+*,
+*::before,
+*::after {
+  scrollbar-width: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 html {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
+}
+
+html,
+body {
+  overflow-x: clip;
 }
 body:has(.drawer-backdrop),
 body:has(.modal-backdrop),
@@ -6487,5 +6611,99 @@ body:has(.part-preview-backdrop) {
     min-height: 0;
     margin: -18px -18px 18px;
     padding: 21px 18px;
+  }
+}
+
+/* Keep navigation labels readable and make the mobile panels truly scrollable. */
+@media (min-width: 1081px) {
+  .sidebar {
+    width: 258px;
+    flex-basis: 258px;
+  }
+
+  .sidebar .nav-item {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding-inline: 10px;
+  }
+
+  .sidebar .nav-item > span {
+    min-width: 0;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .sidebar .nav-item > small {
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1080px) {
+  .sidebar {
+    width: 224px;
+    flex-basis: 224px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .sidebar .brand,
+  .sidebar .sidebar-foot {
+    flex: 0 0 auto;
+  }
+
+  .sidebar nav {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    scrollbar-width: none;
+    padding-bottom: 12px;
+  }
+
+  .sidebar nav::-webkit-scrollbar,
+  .drawer-backdrop > .details::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .sidebar nav > * {
+    flex-shrink: 0;
+  }
+
+  .sidebar .sidebar-foot {
+    margin-top: 8px;
+  }
+
+  .drawer-backdrop {
+    align-items: stretch;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .drawer-backdrop > .details {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
   }
 }

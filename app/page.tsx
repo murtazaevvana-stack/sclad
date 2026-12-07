@@ -14,6 +14,7 @@ import {
   Filter,
   FileText,
   ImageIcon,
+  KeyRound,
   LogOut,
   Menu,
   Moon,
@@ -23,6 +24,7 @@ import {
   Search,
   Sun,
   Truck,
+  Warehouse,
   X,
 } from "lucide-react";
 import { logoutAction } from "./login/actions";
@@ -30,6 +32,8 @@ import { TransportCatalog } from "@/components/transport-catalog";
 import { MaterialDocuments } from "@/components/material-documents";
 import { CostCenters } from "@/components/cost-centers";
 import { Contacts } from "@/components/contacts";
+import { WarehouseDirectory } from "@/components/warehouse-directory";
+import { SapApprovers } from "@/components/sap-approvers";
 import { Tasks } from "@/components/tasks";
 import { CriticalMaterials } from "@/components/critical-materials";
 import {
@@ -39,7 +43,15 @@ import {
 
 type StorageSection = "K301" | "K411";
 type Section =
-  StorageSection | "K506" | ConsumerWarehouseCode | "COST_CENTERS" | "CONTACTS" | "TASKS" | "CRITICAL_MATERIALS";
+  | StorageSection
+  | "K506"
+  | ConsumerWarehouseCode
+  | "COST_CENTERS"
+  | "CONTACTS"
+  | "WAREHOUSES"
+  | "SAP_APPROVERS"
+  | "TASKS"
+  | "CRITICAL_MATERIALS";
 type Material = {
   id: string;
   materialId: string;
@@ -156,6 +168,8 @@ export default function Home() {
   const isStorage = section === "K301" || section === "K411";
   const isCostCenters = section === "COST_CENTERS";
   const isContacts = section === "CONTACTS";
+  const isWarehouseDirectory = section === "WAREHOUSES";
+  const isSapApprovers = section === "SAP_APPROVERS";
   const isTasks = section === "TASKS";
   const isCriticalMaterials = section === "CRITICAL_MATERIALS";
   const inventorySection: StorageSection = isStorage ? section : "K301";
@@ -166,6 +180,10 @@ export default function Home() {
         ? "Справочники"
         : section === "CONTACTS"
           ? "Справочники"
+          : section === "WAREHOUSES"
+            ? "Справочники"
+          : section === "SAP_APPROVERS"
+            ? "Справочники"
           : section === "TASKS"
             ? "Личный раздел"
             : section === "CRITICAL_MATERIALS"
@@ -304,6 +322,10 @@ export default function Home() {
       ? "Центры затрат"
       : isContacts
         ? "Контакты"
+        : isWarehouseDirectory
+          ? "Склады"
+        : isSapApprovers
+          ? "SAP-согласующие"
         : isTasks
           ? "Мои задачи"
           : isCriticalMaterials
@@ -479,6 +501,30 @@ export default function Home() {
               </button>
             ))}
             <p className="nav-label catalog-nav-label">СПРАВОЧНИКИ</p>
+            <button
+              className={`nav-item ${section === "WAREHOUSES" ? "active" : ""}`}
+              data-section="WAREHOUSES"
+              onClick={() => {
+                setSection("WAREHOUSES");
+                setMobile(false);
+              }}
+            >
+              <Warehouse />
+              <span>Склады</span>
+              <small>Контакты</small>
+            </button>
+            <button
+              className={`nav-item ${section === "SAP_APPROVERS" ? "active" : ""}`}
+              data-section="SAP_APPROVERS"
+              onClick={() => {
+                setSection("SAP_APPROVERS");
+                setMobile(false);
+              }}
+            >
+              <KeyRound />
+              <span>SAP</span>
+              <small>Approval</small>
+            </button>
             <button
               className={`nav-item ${section === "COST_CENTERS" ? "active" : ""}`}
               data-section="COST_CENTERS"
@@ -680,6 +726,8 @@ export default function Home() {
             {isTransport && <TransportCatalog />}
             {isCostCenters && <CostCenters />}
             {isContacts && <Contacts />}
+            {isWarehouseDirectory && <WarehouseDirectory />}
+            {isSapApprovers && <SapApprovers />}
             {isConsumerCatalog && (
               <ConsumerCatalog
                 warehouseCode={section as ConsumerWarehouseCode}
@@ -688,7 +736,7 @@ export default function Home() {
             )}
             <div
               className={`${
-                isTransport || isConsumerCatalog || isCostCenters || isContacts || isTasks || isCriticalMaterials
+                isTransport || isConsumerCatalog || isCostCenters || isContacts || isWarehouseDirectory || isSapApprovers || isTasks || isCriticalMaterials
                   ? "legacy-content-hidden"
                   : ""
               } ${isStorage ? "inventory-workspace" : ""}`}
