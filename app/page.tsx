@@ -189,7 +189,7 @@ export default function Home() {
       : isSupplies
         ? "Справочники"
     : section === "SELLENO"
-      ? "Selleno"
+      ? "Силлено"
       : section === "COST_CENTERS"
         ? "Справочники"
         : section === "CONTACTS"
@@ -520,7 +520,7 @@ export default function Home() {
                 }}
               >
                 <BookOpen />
-                <span>{x === "SELLENO" ? "Selleno" : x}</span>
+                <span>{x === "SELLENO" ? "Силлено" : x}</span>
                 <small>Материалы</small>
               </button>
             ))}
@@ -865,7 +865,7 @@ export default function Home() {
                     className={filter === "До 60 дней" ? "selected" : ""}
                     onClick={() => setFilter("До 60 дней")}
                   >
-                    <span>До 60 дней</span>
+                    <span>Скоро истекает</span>
                     <strong className="yellow">
                       {
                         inventory[inventorySection].filter(

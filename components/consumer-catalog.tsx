@@ -264,7 +264,7 @@ export function ConsumerCatalog({
     }
     catalogMemoryCache.delete(copyTarget);
     setCopySuccess(
-      `${selected.stockCode} добавлен в ${copyTarget === "SELLENO" ? "Selleno" : copyTarget}`,
+      `${selected.stockCode} добавлен в ${copyTarget === "SELLENO" ? "Силлено" : copyTarget}`,
     );
     setCopyTarget("");
     setCopying(false);
@@ -505,7 +505,7 @@ export function ConsumerCatalog({
                     .filter((code) => code !== warehouseCode)
                     .map((code) => (
                       <option key={code} value={code}>
-                        {code === "SELLENO" ? "Selleno" : code}
+                        {code === "SELLENO" ? "Силлено" : code}
                       </option>
                     ))}
                 </select>
