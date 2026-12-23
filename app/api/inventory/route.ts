@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { auth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
+import { Unit } from "@/lib/generated/prisma/enums";
 import {
   catalogImageCacheTag,
   consumerCatalogCacheTag,
@@ -49,6 +50,54 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const form = await request.formData();
+  if (form.get("catalogOnly") === "true") {
+    const warehouseCode = String(form.get("warehouseCode") ?? "").trim().toUpperCase();
+    const code = String(form.get("code") ?? "").trim().toUpperCase();
+    const name = String(form.get("name") ?? "").trim();
+    const descriptionEn = String(form.get("descriptionEn") ?? "").trim() || null;
+    const categoryName = String(form.get("category") ?? "").trim();
+    const unit = String(form.get("unit") ?? "EA").trim().toUpperCase();
+    if (!allowedWarehouses.has(warehouseCode) || !code || !name || !categoryName || !Object.values(Unit).includes(unit as Unit)) {
+      return NextResponse.json({ error: "Проверьте склад, Stock Code, описание и категорию" }, { status: 400 });
+    }
+    try {
+      const material = await prisma.$transaction(async (tx) => {
+        const warehouse = await tx.warehouse.upsert({
+          where: { code: warehouseCode },
+          update: { kind: "STORAGE", isActive: true },
+          create: { code: warehouseCode, name: `Склад ${warehouseCode}`, kind: "STORAGE" },
+        });
+        const category = await tx.materialCategory.upsert({
+          where: { nameRu: categoryName },
+          update: {},
+          create: { nameRu: categoryName },
+        });
+        const savedMaterial = await tx.material.upsert({
+          where: { stockCode: code },
+          update: { descriptionRu: name, descriptionEn, categoryId: category.id, unit: unit as Unit, isActive: true },
+          create: { stockCode: code, descriptionRu: name, descriptionEn, categoryId: category.id, unit: unit as Unit },
+          include: { category: true },
+        });
+        await tx.warehouseMaterial.upsert({
+          where: { warehouseId_materialId: { warehouseId: warehouse.id, materialId: savedMaterial.id } },
+          update: { isCatalogOnly: true },
+          create: { warehouseId: warehouse.id, materialId: savedMaterial.id, isCatalogOnly: true },
+        });
+        return savedMaterial;
+      });
+      for (const warehouse of storageWarehouseCodes) revalidateTag(inventoryCacheTag(warehouse), { expire: 0 });
+      for (const code of consumerWarehouseCodes) revalidateTag(consumerCatalogCacheTag(code), { expire: 0 });
+      return NextResponse.json({
+        id: material.id, materialId: material.id, code: material.stockCode, name: material.descriptionRu,
+        descriptionEn: material.descriptionEn, category: material.category?.nameRu ?? "Без категории",
+        location: "", qty: 0, unit: material.unit, expiry: "", batch: "", hasImage: false,
+        imageSlots: [false, false, false], updatedAt: material.updatedAt.toISOString(), isCatalogOnly: true,
+      }, { status: 201 });
+    } catch {
+      return NextResponse.json({ error: "Не удалось сохранить карточку материала" }, { status: 500 });
+    }
+  }
+
   const parsed = parseInventoryInput(Object.fromEntries(form));
   if (!parsed.ok)
     return NextResponse.json({ error: parsed.error }, { status: 400 });
@@ -126,6 +175,12 @@ export async function POST(request: Request) {
           imagePath2: uploadedPath2,
           imagePath3: uploadedPath3,
         },
+      });
+
+      await tx.warehouseMaterial.upsert({
+        where: { warehouseId_materialId: { warehouseId: warehouse.id, materialId: material.id } },
+        update: { isCatalogOnly: false },
+        create: { warehouseId: warehouse.id, materialId: material.id, isCatalogOnly: false },
       });
 
       return tx.inventoryBatch.create({

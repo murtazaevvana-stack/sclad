@@ -16,6 +16,7 @@ import {
   ImageIcon,
   KeyRound,
   LogOut,
+  LayoutDashboard,
   Menu,
   Moon,
   Package,
@@ -36,6 +37,8 @@ import { WarehouseDirectory } from "@/components/warehouse-directory";
 import { SapApprovers } from "@/components/sap-approvers";
 import { Tasks } from "@/components/tasks";
 import { CriticalMaterials } from "@/components/critical-materials";
+import { OperationsOverview } from "@/components/operations-overview";
+import { WarehouseSupplies } from "@/components/warehouse-supplies";
 import {
   ConsumerCatalog,
   type ConsumerWarehouseCode,
@@ -51,7 +54,9 @@ type Section =
   | "WAREHOUSES"
   | "SAP_APPROVERS"
   | "TASKS"
-  | "CRITICAL_MATERIALS";
+  | "CRITICAL_MATERIALS"
+  | "OVERVIEW"
+  | "SUPPLIES";
 type Material = {
   id: string;
   materialId: string;
@@ -69,6 +74,7 @@ type Material = {
   updatedAt: string;
   isCritical?: boolean;
   criticalMinimum?: number | null;
+  isCatalogOnly?: boolean;
 };
 type TaskNotification = { id: string; type: "REMINDER" | "OVERDUE"; createdAt: string; task: { id: string; title: string; status: string } };
 type Transport = {
@@ -94,6 +100,7 @@ function daysLeft(date: string) {
   );
 }
 function status(days: number): [string, string] {
+  if (Number.isNaN(days)) return ["Карточка материала", "catalog"];
   return days > 60
     ? ["Срок в норме", "success"]
     : days > 30
@@ -149,6 +156,7 @@ export default function Home() {
   const [selected, setSelected] = useState<Material | Transport | null>(null);
   const [editing, setEditing] = useState(false);
   const [add, setAdd] = useState(false);
+  const [addCatalogOnly, setAddCatalogOnly] = useState(false);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryError, setInventoryError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -172,9 +180,15 @@ export default function Home() {
   const isSapApprovers = section === "SAP_APPROVERS";
   const isTasks = section === "TASKS";
   const isCriticalMaterials = section === "CRITICAL_MATERIALS";
+  const isOverview = section === "OVERVIEW";
+  const isSupplies = section === "SUPPLIES";
   const inventorySection: StorageSection = isStorage ? section : "K301";
   const sectionLabel =
-    section === "SELLENO"
+    isOverview
+      ? "Складской контроль"
+      : isSupplies
+        ? "Справочники"
+    : section === "SELLENO"
       ? "Selleno"
       : section === "COST_CENTERS"
         ? "Справочники"
@@ -309,6 +323,7 @@ export default function Home() {
             : status(daysLeft(item.expiry))[0] === filter),
       );
     return [...result].sort((a, b) => {
+      if (a.isCatalogOnly !== b.isCatalogOnly) return a.isCatalogOnly ? 1 : -1;
       if (sortOrder === "EXPIRY_DESC") return b.expiry.localeCompare(a.expiry);
       if (sortOrder === "NAME_ASC") return a.name.localeCompare(b.name, "ru");
       if (sortOrder === "CODE_ASC")
@@ -316,7 +331,11 @@ export default function Home() {
       return a.expiry.localeCompare(b.expiry);
     });
   }, [query, filter, isStorage, inventory, inventorySection, sortOrder]);
-  const heading = isTransport
+  const heading = isOverview
+    ? "Обзор склада"
+    : isSupplies
+      ? "Принадлежности"
+    : isTransport
     ? "Транспорт"
     : isCostCenters
       ? "Центры затрат"
@@ -336,7 +355,7 @@ export default function Home() {
             ? "Материалы"
             : "Материалы и химия";
   const attentionCount = inventory[inventorySection].filter(
-    (item) => daysLeft(item.expiry) <= 60,
+    (item) => !item.isCatalogOnly && daysLeft(item.expiry) <= 60,
   ).length;
   const expiryNotifications = useMemo(
     () =>
@@ -344,7 +363,7 @@ export default function Home() {
         .flatMap((warehouse) =>
           inventory[warehouse].map((material) => ({ warehouse, material })),
         )
-        .filter(({ material }) => daysLeft(material.expiry) <= 60)
+        .filter(({ material }) => !material.isCatalogOnly && daysLeft(material.expiry) <= 60)
         .sort(
           (a, b) => daysLeft(a.material.expiry) - daysLeft(b.material.expiry),
         ),
@@ -378,6 +397,7 @@ export default function Home() {
     for (const code of ["K301", "K411"] as const) {
       if (code !== warehouseCode) loadedWarehouses.current.delete(code);
     }
+    setSelected(material);
     setAdd(false);
     setSaving(false);
   }
@@ -461,6 +481,10 @@ export default function Home() {
             </button>
           </div>
           <nav>
+            <p className="nav-label">ОБЗОР</p>
+            <button className={`nav-item ${section === "OVERVIEW" ? "active" : ""}`} data-section="OVERVIEW" onClick={() => { setSection("OVERVIEW"); setMobile(false); }}>
+              <LayoutDashboard /><span>Обзор склада</span><small>Контроль</small>
+            </button>
             <p className="nav-label">СКЛАДЫ</p>
             {(["K301", "K411", "K506"] as const).map((x) => (
               <button
@@ -568,6 +592,9 @@ export default function Home() {
               <span>Критические</span>
               <small>Материалы</small>
             </button>
+            <button className={`nav-item ${section === "SUPPLIES" ? "active" : ""}`} data-section="SUPPLIES" onClick={() => { setSection("SUPPLIES"); setMobile(false); }}>
+              <Package /><span>Принадлежности</span><small>Остатки</small>
+            </button>
           </nav>
           <div className="sidebar-foot">
             <i />
@@ -577,7 +604,7 @@ export default function Home() {
             </span>
           </div>
         </aside>
-        <main className="main">
+        <main className="main" data-section={section}>
           <header>
             <button
               className="icon-btn mobile-menu"
@@ -723,6 +750,8 @@ export default function Home() {
           <div className="content">
             {isTasks && <Tasks />}
             {isCriticalMaterials && <CriticalMaterials />}
+            {isOverview && <OperationsOverview />}
+            {isSupplies && <WarehouseSupplies />}
             {isTransport && <TransportCatalog />}
             {isCostCenters && <CostCenters />}
             {isContacts && <Contacts />}
@@ -736,7 +765,7 @@ export default function Home() {
             )}
             <div
               className={`${
-                isTransport || isConsumerCatalog || isCostCenters || isContacts || isWarehouseDirectory || isSapApprovers || isTasks || isCriticalMaterials
+                isTransport || isConsumerCatalog || isCostCenters || isContacts || isWarehouseDirectory || isSapApprovers || isTasks || isCriticalMaterials || isOverview || isSupplies
                   ? "legacy-content-hidden"
                   : ""
               } ${isStorage ? "inventory-workspace" : ""}`}
@@ -817,7 +846,7 @@ export default function Home() {
                     onClick={() => setFilter("Все статусы")}
                   >
                     <span>Всего партий</span>
-                    <strong>{inventory[inventorySection].length}</strong>
+                    <strong>{inventory[inventorySection].filter((item) => !item.isCatalogOnly).length}</strong>
                   </button>
                   <button
                     className={filter === "Срок в норме" ? "selected" : ""}
@@ -827,7 +856,7 @@ export default function Home() {
                     <strong className="green">
                       {
                         inventory[inventorySection].filter(
-                          (x) => daysLeft(x.expiry) > 60,
+                          (x) => !x.isCatalogOnly && daysLeft(x.expiry) > 60,
                         ).length
                       }
                     </strong>
@@ -841,7 +870,7 @@ export default function Home() {
                       {
                         inventory[inventorySection].filter(
                           (x) =>
-                            daysLeft(x.expiry) > 30 && daysLeft(x.expiry) <= 60,
+                            !x.isCatalogOnly && daysLeft(x.expiry) > 30 && daysLeft(x.expiry) <= 60,
                         ).length
                       }
                     </strong>
@@ -855,7 +884,7 @@ export default function Home() {
                       {
                         inventory[inventorySection].filter(
                           (x) =>
-                            daysLeft(x.expiry) >= 0 && daysLeft(x.expiry) <= 30,
+                            !x.isCatalogOnly && daysLeft(x.expiry) >= 0 && daysLeft(x.expiry) <= 30,
                         ).length
                       }
                     </strong>
@@ -868,7 +897,7 @@ export default function Home() {
                     <strong className="red">
                       {
                         inventory[inventorySection].filter(
-                          (x) => daysLeft(x.expiry) < 0,
+                          (x) => !x.isCatalogOnly && daysLeft(x.expiry) < 0,
                         ).length
                       }
                     </strong>
@@ -982,6 +1011,7 @@ export default function Home() {
                           ) : (
                             <tr
                               key={(row as Material).id}
+                              className={(row as Material).isCatalogOnly ? "catalog-only-row" : undefined}
                               onClick={() => setSelected(row as Material)}
                             >
                               <td className="material-description-cell">
@@ -1010,25 +1040,23 @@ export default function Home() {
                                   {(row as Material).code}
                                 </span>
                                 <small>
-                                  <span>Batch</span>
-                                  {(row as Material).batch}
+                                  {(row as Material).isCatalogOnly ? "Карточка материала" : <><span>Batch</span>{(row as Material).batch}</>}
                                 </small>
                               </td>
-                              <td>{(row as Material).location}</td>
+                              <td>{(row as Material).location || "—"}</td>
                               <td>
                                 <b className="quantity">
-                                  {(row as Material).qty}{" "}
-                                  <span>{(row as Material).unit}</span>
+                                  {(row as Material).isCatalogOnly ? "—" : <>{(row as Material).qty}{" "}<span>{(row as Material).unit}</span></>}
                                 </b>
                               </td>
                               <td className="expiry-date-cell">
-                                <b>{(row as Material).expiry}</b>
+                                <b>{(row as Material).expiry || "—"}</b>
                               </td>
                               <td className="remaining">
                                 <span
                                   className={`remaining-value ${status(daysLeft((row as Material).expiry))[1]}`}
                                 >
-                                  {daysLeft((row as Material).expiry) < 0
+                                  {(row as Material).isCatalogOnly ? "Без учёта остатка" : daysLeft((row as Material).expiry) < 0
                                     ? `${Math.abs(daysLeft((row as Material).expiry))} дн. просрочено`
                                     : `${daysLeft((row as Material).expiry)} дней`}
                                 </span>
@@ -1038,11 +1066,11 @@ export default function Home() {
                                   className={`badge ${status(daysLeft((row as Material).expiry))[1]}`}
                                 >
                                   <i />
-                                  {
+                                  {(row as Material).isCatalogOnly ? "Карточка" : (
                                     status(
                                       daysLeft((row as Material).expiry),
                                     )[0]
-                                  }
+                                  )}
                                 </span>
                               </td>
                             </tr>
@@ -1291,12 +1319,19 @@ export default function Home() {
                     {"code" in selected ? selected.code : selected.plate}
                   </p>
                   {"batch" in selected && (
-                    <MaterialDocuments
-                      batchId={selected.id}
-                      stockCode={selected.code}
-                    />
+                  <MaterialDocuments
+                    materialId={selected.materialId}
+                    batchId={selected.isCatalogOnly ? undefined : selected.id}
+                    stockCode={selected.code}
+                  />
                   )}
-                  <div className="detail-grid">
+                  {"batch" in selected && selected.isCatalogOnly ? (
+                    <div className="detail-grid material-catalog-details">
+                      <div><span>Категория</span><b>{selected.category}</b></div>
+                      <div><span>Склад</span><b>{section}</b></div>
+                      <div><span>Остатки и сроки</span><b>Не ведутся для этой карточки</b></div>
+                    </div>
+                  ) : <div className="detail-grid">
                     <div className="detail-highlight">
                       <span>Текущий остаток</span>
                       <b className="detail-quantity">
@@ -1347,9 +1382,9 @@ export default function Home() {
                         </b>
                       </div>
                     )}
-                  </div>
+                  </div>}
                   <div className="detail-actions">
-                    {"batch" in selected && (
+                    {"batch" in selected && !selected.isCatalogOnly && (
                       <button
                         className="edit-button"
                         onClick={() => {
@@ -1365,7 +1400,7 @@ export default function Home() {
                       Закрыть
                     </button>
                   </div>
-                  {"batch" in selected && (
+                  {"batch" in selected && !selected.isCatalogOnly && (
                     <button
                       className="delete-link"
                       onClick={() => deleteMaterial(selected)}
@@ -1434,6 +1469,18 @@ export default function Home() {
                   <X />
                 </button>
               </div>
+              <label className="inventory-record-mode">
+                Что добавить
+                <select
+                  value={addCatalogOnly ? "catalog" : "batch"}
+                  onChange={(event) => setAddCatalogOnly(event.target.value === "catalog")}
+                >
+                  <option value="batch">Поставка с количеством и сроком</option>
+                  <option value="catalog">Только карточку материала и документы</option>
+                </select>
+                <small>Карточка материала не создаёт остаток и не участвует в контроле сроков.</small>
+              </label>
+              <input type="hidden" name="catalogOnly" value={addCatalogOnly ? "true" : "false"} />
               <div className="form-section-label">
                 <b>1. МАТЕРИАЛ</b>
                 <span>Что именно хранится на складе</span>
@@ -1467,6 +1514,7 @@ export default function Home() {
                   />
                 </label>
               </div>
+              {!addCatalogOnly && <>
               <div className="inventory-photo-fields">
                 {[1, 2, 3].map((slot) => (
                   <label className="inventory-image-upload" key={slot}>
@@ -1486,7 +1534,10 @@ export default function Home() {
                 Необязательно. До трёх фото используются для всех Batch этого
                 Stock Code.
               </small>
+              </>}
+              {addCatalogOnly && <p className="catalog-only-document-hint">После сохранения добавьте SDS, сертификат или фотографию сертификата в блоке документов.</p>}
 
+              {!addCatalogOnly && <>
               <div className="form-section-label second">
                 <b>2. ПОСТАВКА · BATCH</b>
                 <span>Данные именно этой партии товара</span>
@@ -1494,12 +1545,12 @@ export default function Home() {
               <div className="form-row">
                 <label>
                   Номер партии · Batch
-                  <input name="batch" required placeholder="BATCH-2026-01" />
+                  <input name="batch" required={!addCatalogOnly} placeholder="BATCH-2026-01" />
                   <small>У следующей поставки будет другой Batch</small>
                 </label>
                 <label>
                   Годен до
-                  <input name="expiry" required type="date" />
+                  <input name="expiry" required={!addCatalogOnly} type="date" />
                   <small>Срок конкретной партии</small>
                 </label>
               </div>
@@ -1508,7 +1559,7 @@ export default function Home() {
                   Количество в этой партии
                   <input
                     name="qty"
-                    required
+                    required={!addCatalogOnly}
                     min="0.001"
                     step="0.001"
                     placeholder="0"
@@ -1527,8 +1578,9 @@ export default function Home() {
               </div>
               <label>
                 Где лежит
-                <input name="location" required placeholder="C-04 / Шкаф 02" />
+                <input name="location" required={!addCatalogOnly} placeholder="C-04 / Шкаф 02" />
               </label>
+              </>}
               {inventoryError && (
                 <p className="catalog-error" role="alert">
                   {inventoryError}

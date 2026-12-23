@@ -138,6 +138,7 @@ model WarehouseMaterial {
   minQuantity Decimal? @db.Decimal(14, 3)
   maxQuantity Decimal? @db.Decimal(14, 3)
   isCritical  Boolean  @default(false)
+  isCatalogOnly Boolean @default(false)
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -342,6 +343,24 @@ model SapApprover {
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([employeeName])
+  @@index([updatedAt])
+}
+
+model WarehouseSupply {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String?  @unique @db.VarChar(80)
+  name        String   @db.VarChar(180)
+  category    String?  @db.VarChar(80)
+  quantity    Decimal  @default(0) @db.Decimal(14, 3)
+  unit        Unit
+  minQuantity Decimal? @db.Decimal(14, 3)
+  maxQuantity Decimal? @db.Decimal(14, 3)
+  location    String?  @db.VarChar(140)
+  note        String?  @db.VarChar(500)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([category])
   @@index([updatedAt])
 }
 

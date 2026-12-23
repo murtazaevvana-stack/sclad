@@ -1,149 +1,114 @@
-'use client'
+"use client";
 
-import { FormEvent, useEffect, useRef, useState } from 'react'
-import { Download, ExternalLink, FileText, Plus, Trash2, UploadCloud, X } from 'lucide-react'
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { Download, ExternalLink, FileImage, FileText, Plus, Trash2, UploadCloud, X } from "lucide-react";
 
-type DocumentType = 'MSDS' | 'CERTIFICATE' | 'USAGE_PERMISSION' | 'REGISTRATION' | 'TECHNICAL_PASSPORT' | 'OTHER'
-type MaterialDocument = { id: string; type: DocumentType; title: string; originalName: string; sizeBytes: number; scope: 'MATERIAL' | 'BATCH'; createdAt: string }
-
-const documentsMemoryCache = new Map<string, MaterialDocument[]>()
-const documentsRequests = new Map<string, Promise<MaterialDocument[]>>()
-
-const documentTypeLabels: Record<DocumentType, string> = {
-  MSDS: 'MSDS / Паспорт безопасности',
-  CERTIFICATE: 'Сертификат',
-  USAGE_PERMISSION: 'Разрешение на использование',
-  REGISTRATION: 'Регистрация',
-  TECHNICAL_PASSPORT: 'Технический паспорт',
-  OTHER: 'Другой документ',
-}
+type DocumentType = "MSDS" | "CERTIFICATE" | "USAGE_PERMISSION" | "REGISTRATION" | "TECHNICAL_PASSPORT" | "OTHER";
+type MaterialDocument = { id: string; type: DocumentType; title: string; originalName: string; contentType: string; sizeBytes: number; scope: "MATERIAL" | "BATCH"; createdAt: string };
+const cache = new Map<string, MaterialDocument[]>();
+const requests = new Map<string, Promise<MaterialDocument[]>>();
+const labels: Record<DocumentType, string> = {
+  MSDS: "SDS / паспорт безопасности",
+  CERTIFICATE: "Сертификат",
+  USAGE_PERMISSION: "Разрешение на использование",
+  REGISTRATION: "Регистрация",
+  TECHNICAL_PASSPORT: "Технический паспорт",
+  OTHER: "Другой документ",
+};
 
 function formatSize(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-async function readError(response: Response) {
-  const payload = await response.json().catch(() => null) as { error?: string } | null
-  return payload?.error ?? 'Произошла ошибка'
+async function errorText(response: Response) {
+  const body = await response.json().catch(() => null) as { error?: string } | null;
+  return body?.error ?? "Не удалось выполнить запрос";
 }
 
-export function MaterialDocuments({ batchId, stockCode }: { batchId: string; stockCode: string }) {
-  const [documents, setDocuments] = useState<MaterialDocument[]>(documentsMemoryCache.get(batchId) ?? [])
-  const [loading, setLoading] = useState(!documentsMemoryCache.has(batchId))
-  const [formOpen, setFormOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const formRef = useRef<HTMLFormElement>(null)
+export function MaterialDocuments({ materialId, batchId, stockCode }: { materialId: string; batchId?: string; stockCode: string }) {
+  const cacheKey = `${materialId}:${batchId ?? "material"}`;
+  const [documents, setDocuments] = useState<MaterialDocument[]>(cache.get(cacheKey) ?? []);
+  const [loading, setLoading] = useState(!cache.has(cacheKey));
+  const [formOpen, setFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    const cached = documentsMemoryCache.get(batchId)
-    if (cached) {
-      setDocuments(cached)
-      setLoading(false)
-      setError(null)
-      return
-    }
-    let active = true
-    setLoading(true)
-    setError(null)
-    let request = documentsRequests.get(batchId)
+    const cached = cache.get(cacheKey);
+    if (cached) { setDocuments(cached); setLoading(false); return; }
+    let active = true;
+    let request = requests.get(cacheKey);
     if (!request) {
-      request = fetch(`/api/inventory/${batchId}/documents`)
+      const query = batchId ? `?batchId=${encodeURIComponent(batchId)}` : "";
+      request = fetch(`/api/materials/${materialId}/documents${query}`)
         .then(async (response) => {
-          if (!response.ok) throw new Error(await readError(response))
-          return response.json() as Promise<MaterialDocument[]>
+          if (!response.ok) throw new Error(await errorText(response));
+          return response.json() as Promise<MaterialDocument[]>;
         })
-        .then((data) => {
-          documentsMemoryCache.set(batchId, data)
-          documentsRequests.delete(batchId)
-          return data
-        })
-        .catch((reason: unknown) => {
-          documentsRequests.delete(batchId)
-          throw reason
-        })
-      documentsRequests.set(batchId, request)
+        .then((data) => { cache.set(cacheKey, data); requests.delete(cacheKey); return data; })
+        .catch((reason: unknown) => { requests.delete(cacheKey); throw reason; });
+      requests.set(cacheKey, request);
     }
-    request
-      .then((data) => { if (active) setDocuments(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Не удалось загрузить документы') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [batchId])
+    setLoading(true);
+    request.then((data) => { if (active) setDocuments(data); })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Не удалось загрузить документы"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [batchId, cacheKey, materialId]);
 
   async function uploadDocument(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSaving(true)
-    setError(null)
-    const response = await fetch(`/api/inventory/${batchId}/documents`, { method: 'POST', body: new FormData(event.currentTarget) })
-    if (!response.ok) {
-      setError(await readError(response))
-      setSaving(false)
-      return
-    }
-    const document = await response.json() as MaterialDocument
-    setDocuments((current) => {
-      const next = [document, ...current]
-      documentsMemoryCache.clear()
-      documentsMemoryCache.set(batchId, next)
-      return next
-    })
-    formRef.current?.reset()
-    setFormOpen(false)
-    setSaving(false)
+    event.preventDefault();
+    setSaving(true); setError(null);
+    const form = new FormData(event.currentTarget);
+    if (batchId) form.set("batchId", batchId);
+    const response = await fetch(`/api/materials/${materialId}/documents`, { method: "POST", body: form });
+    if (!response.ok) { setError(await errorText(response)); setSaving(false); return; }
+    const document = await response.json() as MaterialDocument;
+    const next = [document, ...documents];
+    cache.clear(); cache.set(cacheKey, next); setDocuments(next);
+    formRef.current?.reset(); setFormOpen(false); setSaving(false);
   }
 
   async function deleteDocument(document: MaterialDocument) {
-    if (!window.confirm(`Удалить документ «${document.title}»?`)) return
-    const response = await fetch(`/api/documents/${document.id}`, { method: 'DELETE' })
-    if (!response.ok) {
-      setError(await readError(response))
-      return
-    }
-    setDocuments((current) => {
-      const next = current.filter((item) => item.id !== document.id)
-      documentsMemoryCache.clear()
-      documentsMemoryCache.set(batchId, next)
-      return next
-    })
+    if (!window.confirm(`Удалить документ «${document.title}»?`)) return;
+    const response = await fetch(`/api/documents/${document.id}`, { method: "DELETE" });
+    if (!response.ok) { setError(await errorText(response)); return; }
+    const next = documents.filter((item) => item.id !== document.id);
+    cache.clear(); cache.set(cacheKey, next); setDocuments(next);
   }
 
   return (
     <section className="material-documents">
       <div className="documents-heading">
-        <div><span className="eyebrow">ДОКУМЕНТЫ · {stockCode}</span><b>{documents.length} PDF</b></div>
-        <button className="document-add" onClick={() => { setError(null); setFormOpen((current) => !current) }}>
-          {formOpen ? <X /> : <Plus />}{formOpen ? 'Закрыть' : 'Добавить PDF'}
+        <div><span className="eyebrow">ДОКУМЕНТЫ · {stockCode}</span><b>{documents.length} файлов</b></div>
+        <button className="document-add" type="button" onClick={() => { setError(null); setFormOpen((value) => !value); }}>
+          {formOpen ? <X /> : <Plus />}{formOpen ? "Закрыть" : "Добавить файл"}
         </button>
       </div>
-
-      {formOpen && (
-        <form ref={formRef} className="document-upload" onSubmit={uploadDocument}>
-          <label>Тип документа<select name="type" defaultValue="MSDS">{Object.entries(documentTypeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <label>Название<input name="title" placeholder="Например, MSDS CHE1060" /></label>
-          <label>Привязать к<select name="scope" defaultValue="MATERIAL"><option value="MATERIAL">Stock Code — для всех Batch</option><option value="BATCH">Только к этому Batch</option></select></label>
-          <label className="document-file"><UploadCloud /><span><b>Выберите PDF</b><small>До 15 MB</small></span><input name="file" type="file" accept="application/pdf,.pdf" required /></label>
-          <button className="primary" type="submit" disabled={saving}>{saving ? 'Загружаем…' : 'Сохранить документ'}</button>
-        </form>
-      )}
-
+      {formOpen && <form ref={formRef} className="document-upload" onSubmit={uploadDocument}>
+        <label>Тип документа<select name="type" defaultValue="MSDS">{Object.entries(labels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Название<input name="title" placeholder="Например, SDS CHE1060" /></label>
+        {batchId && <label>Привязать к<select name="scope" defaultValue="MATERIAL"><option value="MATERIAL">Материал · доступно для всех партий</option><option value="BATCH">Только к этой партии</option></select></label>}
+        <label className="document-file"><UploadCloud /><span><b>Выберите PDF или фото</b><small>PDF, JPG, PNG, WebP · до 15 MB</small></span><input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" required /></label>
+        <button className="primary" type="submit" disabled={saving}>{saving ? "Загружаем…" : "Сохранить файл"}</button>
+      </form>}
       {error && <p className="catalog-error" role="alert">{error}</p>}
-      {loading ? <div className="documents-empty">Загружаем документы…</div> : documents.length === 0 ? <div className="documents-empty"><FileText /><span>PDF пока не добавлены</span></div> : (
-        <div className="documents-list">
-          {documents.map((document) => (
-            <article className="document-row" key={document.id}>
-              <span className="document-icon"><FileText /></span>
-              <div><b>{document.title}</b><span>{documentTypeLabels[document.type]}</span><small>{document.scope === 'MATERIAL' ? 'Для Stock Code' : 'Для этого Batch'} · {formatSize(document.sizeBytes)}</small></div>
-              <div className="document-actions">
-                <a href={`/api/documents/${document.id}`} target="_blank" rel="noreferrer" title="Открыть PDF"><ExternalLink /></a>
-                <a href={`/api/documents/${document.id}?download=1`} title="Скачать PDF"><Download /></a>
-                <button onClick={() => deleteDocument(document)} title="Удалить PDF"><Trash2 /></button>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+      {loading ? <div className="documents-empty">Загружаем документы…</div> : documents.length === 0 ? <div className="documents-empty"><FileText /><span>Документы пока не добавлены</span></div> : <div className="documents-list">
+        {documents.map((document) => {
+          const image = document.contentType.startsWith("image/");
+          const url = `/api/documents/${document.id}`;
+          return <article className="document-row" key={document.id}>
+            <span className="document-icon">{image ? <FileImage /> : <FileText />}</span>
+            <div><b>{document.title}</b><span>{labels[document.type]}</span><small>{document.scope === "MATERIAL" ? "Для материала" : "Для этой партии"} · {formatSize(document.sizeBytes)}</small></div>
+            <div className="document-actions">
+              <a href={url} target="_blank" rel="noreferrer" title={image ? "Открыть фото" : "Открыть PDF"}><ExternalLink /></a>
+              <a href={`${url}?download=1`} title="Скачать файл"><Download /></a>
+              <button type="button" onClick={() => deleteDocument(document)} title="Удалить файл"><Trash2 /></button>
+            </div>
+          </article>;
+        })}
+      </div>}
     </section>
-  )
+  );
 }
