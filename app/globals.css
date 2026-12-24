@@ -6853,6 +6853,7 @@ body { color:var(--foreground); font-family:Inter,"Segoe UI Variable","Segoe UI"
 .primary:hover,.add-button:hover { transform:translateY(-1px); box-shadow:0 8px 18px color-mix(in srgb,var(--sclad-accent) 23%,transparent); }
 .secondary.add-button:hover { color:#fff; }
 .secondary,.filter-btn { border:1px solid #d8e1ec; background:#fff; color:#34445b; }
+.secondary.add-button { color:#fff; }
 .secondary:hover,.filter-btn:hover { transform:translateY(-1px); border-color:#b8cbe4; background:#f8faff; color:var(--sclad-accent); }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid color-mix(in srgb,var(--sclad-accent) 30%,transparent); outline-offset:2px; }
 .dark .secondary,.dark .filter-btn { border-color:var(--border); background:#17212d; color:#e3eaf3; }
@@ -6943,8 +6944,14 @@ table td small { color:#74839a; font-size:10px; line-height:1.45; }
   .critical-add-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:760px) {
-  .sidebar { width:min(310px,86vw); height:100dvh; padding:18px 14px max(18px,env(safe-area-inset-bottom)); box-shadow:12px 0 36px rgb(15 30 50 / 20%); }
-  .main > header { height:68px; padding-inline:15px; }
+  .sidebar { position:fixed; inset:0 auto 0 0; z-index:40; flex:0 0 min(310px,86vw); width:min(310px,86vw); height:100dvh; padding:18px 14px max(18px,env(safe-area-inset-bottom)); box-shadow:12px 0 36px rgb(15 30 50 / 20%); }
+  .main > header { height:68px; gap:8px; padding-inline:12px; }
+  .main > header .breadcrumb { min-width:0; flex:1 1 auto; overflow:hidden; }
+  .main > header .breadcrumb > .eyebrow { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .main > header .breadcrumb h1 { min-width:0; overflow:hidden; white-space:nowrap; }
+  .main > header .breadcrumb h1 strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .main > header .header-actions { flex:0 0 auto; gap:4px; }
+  .main > header .header-actions .icon-btn { width:36px; }
   .breadcrumb h1 { gap:7px; font-size:12px; }
   .breadcrumb h1 b { font-size:14px; }
   .sync-status { display:none; }

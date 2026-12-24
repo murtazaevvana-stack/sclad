@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
+import { getCachedTasks, tasksCacheTag } from "@/lib/cached-data";
 import { parseTaskInput } from "@/lib/tasks";
 
 async function getOwnerId() {
@@ -20,8 +22,7 @@ function serializeTask(task: {
 export async function GET() {
   const ownerId = await getOwnerId();
   if (!ownerId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const tasks = await prisma.userTask.findMany({ where: { ownerId }, orderBy: [{ status: "asc" }, { dueAt: "asc" }, { updatedAt: "desc" }] });
-  return NextResponse.json(tasks.map(serializeTask));
+  return NextResponse.json(await getCachedTasks(ownerId));
 }
 
 export async function POST(request: Request) {
@@ -39,5 +40,6 @@ export async function POST(request: Request) {
       reminderAt: parsed.data.reminderAt ?? null,
     },
   });
+  revalidateTag(tasksCacheTag(ownerId), { expire: 0 });
   return NextResponse.json(serializeTask(task), { status: 201 });
 }

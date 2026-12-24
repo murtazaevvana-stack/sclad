@@ -18,6 +18,8 @@ type Task = {
 type TaskForm = Pick<Task, "title" | "description" | "priority" | "dueAt" | "reminderAt">;
 type TaskFilter = "ALL" | "ACTIVE" | "TODAY" | "OVERDUE" | "DONE";
 
+let tasksMemoryCache: Task[] | null = null;
+
 function asLocalInput(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
@@ -47,8 +49,8 @@ async function readError(response: Response) {
 const blankForm: TaskForm = { title: "", description: "", priority: "NORMAL", dueAt: null, reminderAt: null };
 
 export function Tasks() {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<Task[]>(() => tasksMemoryCache ?? []);
+  const [loading, setLoading] = useState(() => tasksMemoryCache === null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -57,11 +59,16 @@ export function Tasks() {
   const [editing, setEditing] = useState<Task | null>(null);
 
   useEffect(() => {
+    if (tasksMemoryCache) {
+      setTasks(tasksMemoryCache);
+      setLoading(false);
+      return;
+    }
     let active = true;
     fetch("/api/tasks", { cache: "no-store" }).then(async (response) => {
       if (!response.ok) throw new Error(await readError(response));
       return response.json() as Promise<Task[]>;
-    }).then((data) => { if (active) setTasks(data); }).catch((reason: unknown) => {
+    }).then((data) => { tasksMemoryCache = data; if (active) setTasks(data); }).catch((reason: unknown) => {
       if (active) setError(reason instanceof Error ? reason.message : "Не удалось загрузить задачи");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -111,7 +118,11 @@ export function Tasks() {
     const response = await fetch(editing ? `/api/tasks/${editing.id}` : "/api/tasks", { method: editing ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!response.ok) { setError(await readError(response)); setSaving(false); return; }
     const saved = await response.json() as Task;
-    setTasks((current) => editing ? current.map((task) => task.id === saved.id ? saved : task) : [saved, ...current]);
+    const nextTasks = editing
+      ? (tasksMemoryCache ?? tasks).map((task) => task.id === saved.id ? saved : task)
+      : [saved, ...(tasksMemoryCache ?? tasks)];
+    tasksMemoryCache = nextTasks;
+    setTasks(nextTasks);
     setFormOpen(false); setEditing(null); setSaving(false);
   }
 
@@ -120,14 +131,18 @@ export function Tasks() {
     const response = await fetch(`/api/tasks/${task.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
     if (!response.ok) { setError(await readError(response)); return; }
     const saved = await response.json() as Task;
-    setTasks((current) => current.map((item) => item.id === saved.id ? saved : item));
+    const nextTasks = (tasksMemoryCache ?? tasks).map((item) => item.id === saved.id ? saved : item);
+    tasksMemoryCache = nextTasks;
+    setTasks(nextTasks);
   }
 
   async function removeTask(task: Task) {
     if (!window.confirm(`Удалить задачу «${task.title}»?`)) return;
     const response = await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
     if (!response.ok) { setError(await readError(response)); return; }
-    setTasks((current) => current.filter((item) => item.id !== task.id));
+    const nextTasks = (tasksMemoryCache ?? tasks).filter((item) => item.id !== task.id);
+    tasksMemoryCache = nextTasks;
+    setTasks(nextTasks);
   }
 
   const filters: [TaskFilter, string][] = [["ALL", "Все"], ["ACTIVE", "Активные"], ["TODAY", "На сегодня"], ["OVERDUE", "Просрочены"], ["DONE", "Выполненные"]];

@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { prisma } from "@/lib/prisma";
+import { tasksCacheTag } from "@/lib/cached-data";
 import { parseTaskInput } from "@/lib/tasks";
 
 type Context = { params: Promise<{ taskId: string }> };
@@ -21,6 +23,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const result = await prisma.userTask.updateMany({ where: { id: taskId, ownerId }, data: parsed.data });
   if (!result.count) return NextResponse.json({ error: "Задача не найдена" }, { status: 404 });
   const task = await prisma.userTask.findFirst({ where: { id: taskId, ownerId } });
+  revalidateTag(tasksCacheTag(ownerId), { expire: 0 });
   return NextResponse.json(task);
 }
 
@@ -31,5 +34,6 @@ export async function DELETE(_request: Request, { params }: Context) {
   if (!uuidPattern.test(taskId)) return NextResponse.json({ error: "Задача не найдена" }, { status: 404 });
   const result = await prisma.userTask.deleteMany({ where: { id: taskId, ownerId } });
   if (!result.count) return NextResponse.json({ error: "Задача не найдена" }, { status: 404 });
+  revalidateTag(tasksCacheTag(ownerId), { expire: 0 });
   return new NextResponse(null, { status: 204 });
 }
