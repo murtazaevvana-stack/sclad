@@ -1,6 +1,6 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { RainbowCursor } from '@/components/rainbow-cursor'
+import { LiquidNeonCursor } from '@/components/rainbow-cursor'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ export default function RootLayout({
     <html lang="ru" className="bg-background">
       <body className="antialiased">
         {children}
-        <RainbowCursor />
+        <LiquidNeonCursor />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

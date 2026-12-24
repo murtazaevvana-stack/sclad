@@ -2189,8 +2189,8 @@ td code { display: block; font-size: 13px; font-weight: 700; }
   }
 }
 
-/* Lightweight desktop-only cursor trail. */
-.rainbow-cursor {
+/* Soft desktop-only liquid neon ribbon. */
+.liquid-neon-cursor {
   position: fixed;
   z-index: 120;
   inset: 0;
@@ -2201,7 +2201,7 @@ td code { display: block; font-size: 13px; font-weight: 700; }
 }
 
 @media (hover: none), (pointer: coarse), (max-width: 899px), (prefers-reduced-motion: reduce) {
-  .rainbow-cursor {
+  .liquid-neon-cursor {
     display: none;
   }
 }
@@ -6991,3 +6991,124 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, .sidebar::-webkit-scrollbar, .
 .dark .critical-add-form { border-color:var(--border); background:linear-gradient(110deg,#111a26,#151f2d); }
 .dark .critical-add-form > div:first-child b,.dark .critical-table-heading > span,.dark .critical-table td { color:var(--foreground); }
 .dark .critical-metrics > button { border-color:var(--border); background:var(--card); }
+
+/* Refined warehouse navigation: clear grouping, quiet icons, confident active state. */
+.sidebar {
+  border-right-color:#e4eaf2;
+  background:linear-gradient(180deg,#fff 0%,#fcfdff 58%,#f8faff 100%);
+}
+.sidebar .brand {
+  margin:0 4px 24px;
+  padding:8px 9px 19px;
+  border-bottom-color:#e9eef5;
+}
+.sidebar .brand-copy b { color:#172b46; font-size:15px; font-weight:760; letter-spacing:-.04em; }
+.sidebar .brand-copy small { margin-top:3px; color:#7c8ba0; font-size:8px; font-weight:700; letter-spacing:.13em; }
+.sidebar nav { gap:5px; }
+.sidebar .nav-label {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:19px 8px 7px;
+  padding:0;
+  color:#8997aa;
+  font-size:9px;
+  font-weight:820;
+  letter-spacing:.16em;
+  white-space:nowrap;
+}
+.sidebar .nav-label::after { position:static; flex:1; height:1px; background:linear-gradient(90deg,#e1e8f1,transparent); }
+.sidebar .nav-item {
+  grid-template-columns:38px minmax(0,1fr) auto;
+  gap:10px;
+  min-height:48px;
+  padding:5px 9px;
+  border-radius:12px;
+  color:#52647c;
+}
+.sidebar .nav-item::before { top:10px; bottom:10px; left:0; width:2px; border-radius:2px; opacity:.75; }
+.sidebar .nav-item > svg {
+  width:38px;
+  height:38px;
+  padding:10px;
+  border-color:color-mix(in srgb,var(--nav-accent,#60758f) 20%,#e5ebf2);
+  border-radius:11px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--nav-accent,#60758f) 8%,#fff),#fff 80%);
+  color:color-mix(in srgb,var(--nav-accent,#60758f) 86%,#34445b);
+  stroke-width:1.8;
+  transition:color .18s ease,border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.sidebar .nav-item span { color:#263952; font-size:12px; font-weight:710; letter-spacing:-.018em; }
+.sidebar .nav-item small {
+  max-width:72px;
+  padding:4px 7px;
+  border:1px solid #e9eef4;
+  border-radius:7px;
+  background:#f7f9fc;
+  color:#7b8ba0;
+  font-size:8px;
+  font-weight:680;
+}
+.sidebar .nav-item:hover {
+  transform:translateX(1px);
+  border-color:color-mix(in srgb,var(--nav-accent,#60758f) 16%,#e6ecf4);
+  background:color-mix(in srgb,var(--nav-accent,#60758f) 4%,#fff);
+}
+.sidebar .nav-item:hover > svg {
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--nav-accent,#60758f) 34%,#dce5f0);
+}
+.sidebar .nav-item.active {
+  border-color:color-mix(in srgb,var(--nav-accent,#2563d9) 76%,#fff);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--nav-accent,#2563d9) 94%,#173c78),var(--nav-accent,#2563d9));
+  box-shadow:0 6px 16px color-mix(in srgb,var(--nav-accent,#2563d9) 17%,transparent),inset 0 1px 0 #ffffff26;
+}
+.sidebar .nav-item.active > svg {
+  border-color:#ffffff58;
+  background:#ffffff1c;
+  color:#fff;
+}
+.sidebar .nav-item.active span { color:#fff; }
+.sidebar .nav-item.active small {
+  border-color:#ffffff27;
+  background:#ffffff1c;
+  color:#ffffffeb;
+}
+.sidebar .nav-item[data-section="OVERVIEW"] { --nav-accent:#3977ce; }
+.sidebar .nav-item[data-section="WAREHOUSES"] { --nav-accent:#218b94; }
+.sidebar .nav-item[data-section="SAP_APPROVERS"] { --nav-accent:#7861cb; }
+.sidebar .nav-item[data-section="COST_CENTERS"] { --nav-accent:#4776a5; }
+.sidebar .nav-item[data-section="CONTACTS"] { --nav-accent:#b45a7b; }
+.sidebar .nav-item[data-section="TASKS"] { --nav-accent:#4b72c7; }
+.sidebar .nav-item[data-section="CRITICAL_MATERIALS"] { --nav-accent:#ca4c59; }
+.sidebar .nav-item[data-section="SUPPLIES"] { --nav-accent:#5f7896; }
+.sidebar .sidebar-foot {
+  margin:17px 2px 0;
+  padding:14px 12px;
+  border-color:#e0e8f1;
+  border-radius:13px;
+  background:linear-gradient(145deg,#fff,#f8fbff);
+  box-shadow:0 5px 16px rgb(28 47 74 / 4%);
+}
+.sidebar .sidebar-foot b { color:#263a55; font-size:11px; font-weight:740; }
+.sidebar .sidebar-foot small { color:#7c8da3; font-size:9px; }
+.dark .sidebar { border-right-color:#273448; background:linear-gradient(180deg,#111a26,#0d1520 76%,#101b29); }
+.dark .sidebar .brand { border-bottom-color:#273448; }
+.dark .sidebar .brand-copy b,.dark .sidebar .nav-item span { color:#e7eef8; }
+.dark .sidebar .brand-copy small,.dark .sidebar .nav-label { color:#91a0b4; }
+.dark .sidebar .nav-label::after { background:linear-gradient(90deg,#2a394d,transparent); }
+.dark .sidebar .nav-item > svg { border-color:color-mix(in srgb,var(--nav-accent,#6da7ff) 31%,#223044); background:color-mix(in srgb,var(--nav-accent,#6da7ff) 11%,#121d2a); color:color-mix(in srgb,var(--nav-accent,#6da7ff) 76%,#e7eef8); }
+.dark .sidebar .nav-item small { border-color:#29374a; background:#182332; color:#9eacc0; }
+.dark .sidebar .nav-item:hover { border-color:color-mix(in srgb,var(--nav-accent,#6da7ff) 30%,#273448); background:color-mix(in srgb,var(--nav-accent,#6da7ff) 8%,#111a26); }
+.dark .sidebar .nav-item.active { border-color:color-mix(in srgb,var(--nav-accent,#6da7ff) 62%,#111a26); background:linear-gradient(105deg,color-mix(in srgb,var(--nav-accent,#6da7ff) 78%,#101a27),color-mix(in srgb,var(--nav-accent,#6da7ff) 90%,#263a56)); }
+.dark .sidebar .nav-item.active span,.dark .sidebar .nav-item.active small { color:#fff; }
+.dark .sidebar .sidebar-foot { border-color:#29374a; background:linear-gradient(145deg,#151f2c,#111a26); }
+.dark .sidebar .sidebar-foot b { color:#e5edf8; }
+@media (max-width:760px) {
+  .sidebar { width:min(316px,88vw); flex-basis:min(316px,88vw); padding:16px 13px max(14px,env(safe-area-inset-bottom)); }
+  .sidebar .brand { margin-bottom:19px; padding:7px 8px 16px; }
+  .sidebar nav { gap:4px; }
+  .sidebar .nav-label { margin-top:16px; }
+  .sidebar .nav-item { min-height:47px; }
+  .sidebar .sidebar-foot { margin-top:12px; }
+}

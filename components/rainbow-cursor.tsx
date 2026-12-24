@@ -2,16 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
-type TrailPoint = {
-  x: number;
-  y: number;
-  createdAt: number;
-};
+type TrailPoint = { x: number; y: number };
 
-const TRAIL_LIFETIME = 520;
-const MAX_POINTS = 28;
+const TRAIL_LIFETIME = 620;
+const MAX_POINTS = 38;
+const SAMPLE_DISTANCE = 3.5;
 
-export function RainbowCursor() {
+export function LiquidNeonCursor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -28,11 +25,12 @@ export function RainbowCursor() {
     if (!context) return;
 
     const points: TrailPoint[] = [];
-    let animationFrame = 0;
     let pixelRatio = 1;
+    let animationFrame = 0;
+    let lastPointerAt = 0;
 
     const resize = () => {
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.round(window.innerWidth * pixelRatio);
       canvas.height = Math.round(window.innerHeight * pixelRatio);
       canvas.style.width = `${window.innerWidth}px`;
@@ -44,49 +42,75 @@ export function RainbowCursor() {
       context.clearRect(0, 0, window.innerWidth, window.innerHeight);
     };
 
+    const traceRibbon = () => {
+      const first = points[0];
+      const last = points.at(-1);
+      if (!first || !last) return;
+
+      context.beginPath();
+      context.moveTo(first.x, first.y);
+      if (points.length === 1) {
+        context.lineTo(last.x + 0.01, last.y + 0.01);
+        return;
+      }
+
+      for (let index = 1; index < points.length - 1; index += 1) {
+        const point = points[index];
+        const next = points[index + 1];
+        context.quadraticCurveTo(
+          point.x,
+          point.y,
+          (point.x + next.x) / 2,
+          (point.y + next.y) / 2,
+        );
+      }
+      context.lineTo(last.x, last.y);
+    };
+
     const draw = (now: number) => {
       clear();
+      const idle = now - lastPointerAt;
+      const fade = Math.max(0, 1 - Math.max(0, idle - 90) / TRAIL_LIFETIME);
 
-      while (points.length && now - points[0].createdAt > TRAIL_LIFETIME) {
-        points.shift();
-      }
-
-      context.lineCap = "round";
-      context.lineJoin = "round";
-
-      for (let index = 1; index < points.length; index += 1) {
-        const previous = points[index - 1];
-        const current = points[index];
-        const age = now - current.createdAt;
-        const life = Math.max(0, 1 - age / TRAIL_LIFETIME);
-        const progress = index / points.length;
-        const distance = Math.max(
-          1,
-          Math.hypot(current.x - previous.x, current.y - previous.y),
-        );
-        const offsetX = (-(current.y - previous.y) / distance) * 2.5;
-        const offsetY = ((current.x - previous.x) / distance) * 2.5;
-        const lineWidth = 1.05 + progress * 2.15;
-
-        context.beginPath();
-        context.moveTo(previous.x - offsetX, previous.y - offsetY);
-        context.lineTo(current.x - offsetX, current.y - offsetY);
-        context.strokeStyle = `rgba(38, 105, 211, ${life * 0.7})`;
-        context.lineWidth = lineWidth;
+      if (points.length > 1 && fade > 0) {
+        traceRibbon();
+        context.globalAlpha = fade;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.strokeStyle = "rgba(35, 117, 245, 0.2)";
+        context.lineWidth = 10;
+        context.shadowColor = "rgba(49, 139, 255, 0.52)";
+        context.shadowBlur = 16;
         context.stroke();
 
-        context.beginPath();
-        context.moveTo(previous.x + offsetX, previous.y + offsetY);
-        context.lineTo(current.x + offsetX, current.y + offsetY);
-        context.strokeStyle = `rgba(52, 190, 220, ${life * 0.62})`;
-        context.lineWidth = lineWidth;
+        const first = points[0];
+        const last = points[points.length - 1];
+        const shimmer = 0.35 + (Math.sin(now / 320) + 1) * 0.15;
+        const ribbon = context.createLinearGradient(first.x, first.y, last.x, last.y);
+        ribbon.addColorStop(0, "rgba(37, 99, 235, 0.26)");
+        ribbon.addColorStop(Math.max(0.08, shimmer - 0.16), "rgba(49, 130, 246, 0.78)");
+        ribbon.addColorStop(shimmer, "rgba(64, 190, 255, 0.98)");
+        ribbon.addColorStop(Math.min(0.92, shimmer + 0.16), "rgba(164, 231, 255, 0.95)");
+        ribbon.addColorStop(1, "rgba(87, 148, 255, 0.46)");
+
+        traceRibbon();
+        context.shadowBlur = 0;
+        context.strokeStyle = ribbon;
+        context.lineWidth = 3.2;
         context.stroke();
+
+        traceRibbon();
+        context.strokeStyle = "rgba(231, 249, 255, 0.66)";
+        context.lineWidth = 0.9;
+        context.stroke();
+        context.globalAlpha = 1;
       }
 
-      if (points.length > 0) {
+      if (idle < TRAIL_LIFETIME + 100) {
         animationFrame = window.requestAnimationFrame(draw);
       } else {
         animationFrame = 0;
+        points.length = 0;
         clear();
       }
     };
@@ -95,43 +119,45 @@ export function RainbowCursor() {
       const previous = points.at(-1);
       if (
         previous &&
-        Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < 3
+        Math.hypot(event.clientX - previous.x, event.clientY - previous.y) < SAMPLE_DISTANCE
       ) {
         return;
       }
 
-      points.push({
-        x: event.clientX,
-        y: event.clientY,
-        createdAt: performance.now(),
-      });
+      points.push({ x: event.clientX, y: event.clientY });
       if (points.length > MAX_POINTS) points.shift();
+      lastPointerAt = performance.now();
       if (!animationFrame) animationFrame = window.requestAnimationFrame(draw);
     };
 
+    const hide = () => {
+      points.length = 0;
+      if (animationFrame) window.cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      clear();
+    };
+
     const handleVisibility = () => {
-      if (document.hidden) {
-        points.length = 0;
-        if (animationFrame) window.cancelAnimationFrame(animationFrame);
-        animationFrame = 0;
-        clear();
-      }
+      if (document.hidden) hide();
     };
 
     resize();
     window.addEventListener("resize", resize, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("blur", hide);
+    document.addEventListener("mouseleave", hide);
     document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("blur", hide);
+      document.removeEventListener("mouseleave", hide);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
-      points.length = 0;
       clear();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="rainbow-cursor" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="liquid-neon-cursor" aria-hidden="true" />;
 }
